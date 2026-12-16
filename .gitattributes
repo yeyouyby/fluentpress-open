@@ -3,3 +3,5 @@
 *.woff2 binary
 *.ttf binary
 *.png binary
+*.webp binary
+themes/fluentpress/libs/component/phpqrcode.php -text -whitespace

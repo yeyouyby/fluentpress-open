@@ -1,0 +1,1270 @@
+/* ==========================================================================
+ * FluentPress — 评论区表现层
+ *
+ * DOM 契约来自 component/comments.php 的 hf_comment_body() / hf_render_comment_list()
+ * 与 libs/content/CommentContent.php 的 HF_Comment_Walker：
+ *   #post-comment-list > h4.comments-title + ol.comment-list
+ *   li#comment-N.comment-body(.comment-parent|.comment-child|.comment-child2)
+ *     > div#div-comment-N.comment-body
+ *         > a.thumb-sm.comment-avatar > img.img-40px.photo + label.comment-author-logo
+ *         > div.comment-main
+ *             > div.comment-meta > span.comment-author.vcard > b.fn + a.post-comment-star
+ *                                > div.comment-metadata > a > time.format_time
+ *             > div.comment-content > span.comment-author-at > b(p.commentReview / a@)
+ *                                   > div.comment-content-true（或 div.hideContent）
+ *             > div.comment-reply > a.comment-reply-link
+ *     > ul.comment-children.list-unstyled.m-l-xxl（Walker 输出的嵌套容器）
+ *   #respond > h4#reply-title(.cancel-comment-reply/.comment-tips) + form#comment_form
+ *
+ * 视觉：微软 Fluent / WinUI 3。颜色一律取 tokens.css 的 --hf-* token，
+ * 度量取 --hf-control-height / --hf-button-padding / --hf-text-padding 等；
+ * 控件圆角 4（--hf-radius-control），卡片圆角 8（--hf-radius-overlay）。
+ * 控件状态阶梯与 controls.css 的 .hf-input/.hf-btn/.hf-switch 一致（此处按原主题
+ * 语义 class 重述，不新增任何颜色字面值）；JS 新建的 UI 直接复用 .hf-btn/.hf-alert/.hf-chip。
+ * 内容卡不使用 backdrop-filter。深浅双主题由 token 自动切换，无需重复声明。
+ * ========================================================================== */
+
+/* ---------- 0. 作用域基底 ---------- */
+
+#comments {
+  margin-top: 24px;
+  color: var(--hf-text);
+  font-size: var(--hf-fs-body);
+  line-height: var(--hf-lh-body);
+}
+
+#comments *,
+#comments *::before,
+#comments *::after {
+  box-sizing: border-box;
+}
+
+/* 主题尚未提供通用工具类，这里在评论区作用域内补齐模板用到的 .hide */
+#comments .hide,
+#comments [hidden] {
+  display: none !important;
+}
+
+#comments a {
+  color: var(--hf-accent-text);
+  text-decoration: none;
+}
+
+#comments a:hover {
+  text-decoration: underline;
+}
+
+/* UseSystemFocusVisuals：外环 2px + 内环 1px，键盘可达元素统一 */
+#comments a:focus-visible,
+#comments button:focus-visible,
+#comments input:focus-visible,
+#comments textarea:focus-visible,
+#comments [tabindex]:focus-visible {
+  outline: var(--hf-border-focus) solid var(--hf-focus-outer);
+  outline-offset: 1px;
+  box-shadow: 0 0 0 1px var(--hf-focus-inner);
+}
+
+#comments .hf-icon {
+  fill: currentColor;
+  flex: none;
+}
+
+@keyframes hf-comment-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+#comments .animate-spin {
+  animation: hf-comment-spin 1s linear infinite;
+}
+
+/* ---------- 1. 列表容器 / 标题 / 加载提示 ---------- */
+
+#comments #post-comment-list {
+  min-width: 0;
+}
+
+#comments #post-comment-list:empty {
+  display: none;
+}
+
+#comments .comments-title {
+  margin: 0 0 12px;
+  color: var(--hf-text);
+  font-size: var(--hf-fs-subtitle);
+  line-height: var(--hf-lh-subtitle);
+  font-weight: var(--hf-fw-strong);
+}
+
+#comments .loading-nav {
+  margin: 0 0 12px;
+}
+
+#comments .infinite-scroll-request {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--hf-text-tertiary);
+  font-size: var(--hf-fs-caption);
+  line-height: var(--hf-lh-caption);
+}
+
+#comments .infinite-scroll-request .hf-icon {
+  width: 14px;
+  height: 14px;
+}
+
+#comments ol.comment-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ---------- 2. 单条评论卡 ---------- */
+
+#comments li.comment-body {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 评论用稳定底色，避免嵌套回复叠加模糊。 */
+#comments div.comment-body {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px 16px;
+  border: var(--hf-border-thin) solid var(--hf-card-stroke);
+  border-radius: var(--hf-radius-card);
+  background-color: var(--hf-reading-surface);
+  box-shadow: var(--hf-shadow-card);
+}
+
+/* 奇偶交错：仅顶层做极轻的面色差，避免嵌套后噪声 */
+#comments li.comment-parent.comment-even > div.comment-body {
+  background-image: linear-gradient(var(--hf-card-secondary), var(--hf-card-secondary));
+}
+
+/* 作者本人评论：强调色侧标 */
+#comments li.comment-by-author > div.comment-body {
+  border-left: var(--hf-border-focus) solid var(--hf-accent);
+}
+
+#comments li.comment-by-user > div.comment-body .comment-author .fn {
+  color: var(--hf-accent-text);
+}
+
+/* 头像 */
+#comments a.comment-avatar {
+  position: relative;
+  display: block;
+  width: 40px;
+  height: 40px;
+  text-decoration: none;
+}
+
+#comments a.comment-avatar img {
+  display: block;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  background-color: var(--hf-subtle-secondary);
+  box-shadow: 0 0 0 var(--hf-border-thin) var(--hf-card-stroke);
+}
+
+/* 作者徽章 */
+#comments .comment-author-logo {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border-radius: 50%;
+  background-color: var(--hf-accent);
+  color: var(--hf-text-on-accent);
+  box-shadow: 0 0 0 2px var(--hf-bg-base);
+  cursor: default;
+}
+
+#comments .comment-author-logo .hf-icon {
+  width: 10px;
+  height: 10px;
+}
+
+/* 主区 */
+#comments .comment-main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+#comments .comment-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+#comments .comment-author.vcard {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: var(--hf-fs-body);
+  line-height: var(--hf-lh-body);
+}
+
+#comments .comment-author .fn {
+  color: var(--hf-text);
+  font-style: normal;
+  font-weight: var(--hf-fw-strong);
+  overflow-wrap: anywhere;
+}
+
+#comments .comment-author .fn a {
+  color: inherit;
+}
+
+#comments .comment-author .fn a:hover {
+  color: var(--hf-accent-text);
+}
+
+#comments .comment-metadata {
+  flex: none;
+}
+
+#comments .comment-metadata a {
+  color: var(--hf-text-tertiary);
+}
+
+#comments .comment-metadata a:hover {
+  color: var(--hf-text-secondary);
+  text-decoration: none;
+}
+
+#comments time.format_time {
+  font-size: var(--hf-fs-caption);
+  line-height: var(--hf-lh-caption);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ---------- 3. 点赞按钮与计数 ---------- */
+
+#comments a.post-comment-star {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  padding: 0 8px;
+  border: var(--hf-border-thin) solid transparent;
+  border-radius: var(--hf-radius-control);
+  background-color: transparent;
+  color: var(--hf-text-tertiary);
+  font-size: var(--hf-fs-caption);
+  line-height: var(--hf-lh-caption);
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color var(--hf-duration-fast) var(--hf-easing-standard),
+    color var(--hf-duration-fast) var(--hf-easing-standard);
+}
+
+#comments a.post-comment-star:hover {
+  background-color: var(--hf-subtle-secondary);
+  color: var(--hf-text-secondary);
+  text-decoration: none;
+}
+
+#comments a.post-comment-star:active {
+  background-color: var(--hf-subtle-tertiary);
+}
+
+#comments a.post-comment-star .hf-icon {
+  width: 14px;
+  height: 14px;
+}
+
+#comments a.post-comment-star .star_count {
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 已赞：模板给 svg 加 .starred，渲染器给 a 加 .is-liked，两者都认 */
+#comments a.post-comment-star.is-liked,
+#comments a.post-comment-star .hf-icon.starred {
+  color: var(--hf-critical);
+}
+
+#comments a.post-comment-star.is-liked {
+  background-color: color-mix(in srgb, var(--hf-critical) 12%, transparent);
+}
+
+#comments a.post-comment-star.is-pending {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+/* ---------- 4. 评论内容排版 / @引用 / 私密与审核提示 ---------- */
+
+#comments .comment-content {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+#comments .comment-author-at {
+  display: block;
+}
+
+#comments .comment-author-at b {
+  font-weight: var(--hf-fw-body);
+}
+
+#comments .comment-author-at b:empty {
+  display: none;
+}
+
+/* @父级引用锚点 */
+#comments .comment-author-at a {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 0 6px;
+  border-radius: var(--hf-radius-control);
+  background-color: var(--hf-subtle-secondary);
+  color: var(--hf-accent-text);
+  font-size: var(--hf-fs-caption);
+  line-height: var(--hf-lh-caption);
+  font-weight: var(--hf-fw-strong);
+  overflow-wrap: anywhere;
+}
+
+#comments .comment-author-at a:hover {
+  background-color: var(--hf-subtle-tertiary);
+  text-decoration: none;
+}
+
+/* 审核中 / 私密标记（PHP 以 <p> 输出在行内位置，故改为 inline-flex） */
+#comments p.commentReview {
+  display: inline-flex;
+  align-items: center;
+  margin: 0 6px 0 0;
+  padding: 0 6px;
+  border: var(--hf-border-thin) solid color-mix(in srgb, var(--hf-caution) 40%, transparent);
+  border-radius: var(--hf-radius-control);
+  background-color: color-mix(in srgb, var(--hf-caution) 14%, transparent);
+  color: var(--hf-caution);
+  font-size: var(--hf-fs-caption);
+  line-height: var(--hf-lh-caption);
+  white-space: nowrap;
+}
+
+/* 私密评论不可见时的提示块 */
+#comments .hideContent {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: var(--hf-border-thin) dashed color-mix(in srgb, var(--hf-caution) 45%, transparent);
+  border-radius: var(--hf-radius-control);
+  background-color: var(--hf-card-secondary);
+  color: var(--hf-text-secondary);
+  font-size: var(--hf-fs-caption);
+  line-height: var(--hf-lh-caption);
+}
+
+#comments .comment-content-true {
+  min-width: 0;
+  color: var(--hf-text);
+  font-size: var(--hf-fs-body);
+  line-height: var(--hf-lh-body);
+  overflow-wrap: anywhere;
+}
+
+#comments .comment-content-true > :first-child {
+  margin-top: 0;
+}
+
+#comments .comment-content-true > :last-child {
+  margin-bottom: 0;
+}
+
+#comments .comment-content-true p {
+  margin: 0 0 8px;
+}
+
+#comments .comment-content-true ul,
+#comments .comment-content-true ol {
+  margin: 0 0 8px;
+  padding-left: 20px;
+}
+
+#comments .comment-content-true li {
+  margin: 2px 0;
+}
+
+#comments .comment-content-true blockquote {
+  margin: 8px 0;
+  padding: 4px 12px;
+  border-left: var(--hf-border-focus) solid var(--hf-control-stroke-secondary);
+  color: var(--hf-text-secondary);
+}
+
+#comments .comment-content-true pre {
+  margin: 8px 0;
+  padding: 8px 12px;
+  overflow-x: auto;
+  border: var(--hf-border-thin) solid var(--hf-control-stroke);
+  border-radius: var(--hf-radius-control);
+  background-color: var(--hf-card-secondary);
+  font-size: var(--hf-fs-caption);
+  line-height: var(--hf-lh-caption);
+}
+
+#comments .comment-content-true code {
+  padding: 1px 4px;
+  border-radius: var(--hf-radius-control);
+  background-color: var(--hf-subtle-secondary);
+  font-size: var(--hf-fs-caption);
+}
+
+#comments .comment-content-true pre code {
+  padding: 0;
+  background-color: transparent;
+}
+
+#comments .comment-content-true img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--hf-radius-control);
+  vertical-align: middle;
+}
+
+/* ::set:name:: 解析出的图片表情 */
+#comments .comment-content-true img[class^='emotion-'] {
+  width: 24px;
+  height: 24px;
+  border-radius: 0;
+  vertical-align: -5px;
+}
+
+#comments .comment-content-true .external-link .hf-icon {
+  width: 12px;
+  height: 12px;
+  margin-right: 2px;
+}
+
+/* ---------- 5. 回复入口 ---------- */
+
+#comments .comment-reply {
+  margin-top: 2px;
+}
+
+#comments a.comment-reply-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  padding: 0 8px;
+  border-radius: var(--hf-radius-control);
+  color: var(--hf-accent-text);
+  font-size: var(--hf-fs-caption);
+  line-height: var(--hf-lh-caption);
+  cursor: pointer;
+  transition: background-color var(--hf-duration-fast) var(--hf-easing-standard);
+}
+
+#comments a.comment-reply-link:hover {
+  background-color: var(--hf-subtle-secondary);
+  text-decoration: none;
+}
+
+#comments a.comment-reply-link:active {
+  background-color: var(--hf-subtle-tertiary);
+}
+
+/* ---------- 6. 嵌套层级：缩进 + 连接线 ---------- */
+
+/* Walker 输出 ul.comment-children（兼容原主题的 div.comment-children） */
+#comments .comment-children {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 12px 0 0 20px;
+  padding: 0 0 0 20px;
+  border-left: var(--hf-border-thin) solid var(--hf-divider);
+  list-style: none;
+}
+
+/* 横向连接线：从父级竖线接到子卡片头像中线 */
+#comments .comment-children > li.comment-body::before {
+  content: '';
+  position: absolute;
+  top: 28px;
+  left: -20px;
+  width: 20px;
+  height: var(--hf-border-thin);
+  background-color: var(--hf-divider);
+}
+
+/* 第 2 层 */
+#comments li.comment-child > div.comment-body {
+  background-image: linear-gradient(var(--hf-card-secondary), var(--hf-card-secondary));
+}
+
+/* 第 3 层及更深：头像收小、面色再降一档 */
+#comments li.comment-child2 > div.comment-body {
+  grid-template-columns: 32px minmax(0, 1fr);
+  background-image: linear-gradient(var(--hf-card-secondary), var(--hf-card-secondary));
+  box-shadow: none;
+}
+
+#comments li.comment-child2 > div.comment-body > a.comment-avatar,
+#comments li.comment-child2 > div.comment-body > a.comment-avatar > img {
+  width: 32px;
+  height: 32px;
+}
+
+#comments li.comment-child2 > div.comment-body > a.comment-avatar .comment-author-logo {
+  width: 14px;
+  height: 14px;
+}
+
+/* 深层继续收敛缩进，避免窄屏被挤扁 */
+#comments .comment-children .comment-children .comment-children {
+  margin-left: 8px;
+  padding-left: 12px;
+}
+
+#comments .comment-children .comment-children .comment-children > li.comment-body::before {
+  left: -12px;
+  width: 12px;
+}
+
+/* 定位高亮：@锚点跳转 / 新插入评论 */
+#comments li.comment-body:target > div.comment-body {
+  border-color: var(--hf-accent);
+  box-shadow:
+    0 0 0 var(--hf-border-thin) var(--hf-accent),
+    var(--hf-shadow-card);
+}
+
+@keyframes hf-comment-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+#comments li.comment-body.is-new > div.comment-body {
+  border-color: var(--hf-accent);
+  animation: hf-comment-enter var(--hf-duration-slow) var(--hf-easing-decelerate) both;
+}
+
+#comments li.comment-body.is-moderation > div.comment-body {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--hf-caution) 45%, transparent);
+}
+
+/* ---------- 7. 评论表单 ---------- */
+
+#comments #respond {
+  margin-top: 16px;
+  padding: 16px;
+  border: var(--hf-border-thin) solid var(--hf-card-stroke);
+  border-radius: var(--hf-radius-card);
+  background-color: var(--hf-reading-surface);
+  box-shadow: var(--hf-shadow-card);
+  scroll-margin-top: calc(var(--hs-header-h, 56px) + 16px);
+}
+
+#comments #respond.is-replying {
+  border-color: var(--hf-accent);
+}
+
+#comments .comment-reply-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  color: var(--hf-text);
+  font-size: var(--hf-fs-body-large);
+  line-height: var(--hf-lh-body-large);
+  font-weight: var(--hf-fw-strong);
+}
+
+#comments .cancel-comment-reply {
+  display: inline-flex;
+  font-size: var(--hf-fs-caption);
+  line-height: var(--hf-lh-caption);
+  font-weight: var(--hf-fw-body);
+}
+
+#comments #cancel-comment-reply-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 8px;
+  border: var(--hf-border-thin) solid var(--hf-control-stroke);
+  border-radius: var(--hf-radius-control);
+  background-color: var(--hf-card);
+  color: var(--hf-text-secondary);
+}
+
+#comments #cancel-comment-reply-link:hover {
+  background-color: var(--hf-subtle-secondary);
+  color: var(--hf-text);
+  text-decoration: none;
+}
+
+#comments .comment-tips {
+  display: flex;
+  flex: 1 1 100%;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  color: var(--hf-text-tertiary);
+  font-size: var(--hf-fs-caption);
+  line-height: var(--hf-lh-caption);
+  font-weight: var(--hf-fw-body);
+}
+
+#comments .comment-tips .hf-icon {
+  width: 14px;
+  height: 14px;
+  margin-top: 1px;
+  color: var(--hf-caution);
+}
+
+#comments .comment-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+}
+
+#comments .form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+}
+
+#comments .form-group > label {
+  color: var(--hf-text-secondary);
+  font-size: var(--hf-fs-caption);
+  line-height: var(--hf-lh-caption);
+  font-weight: var(--hf-fw-strong);
+}
+
+#comments .required {
+  color: var(--hf-critical);
+}
+
+/* TextBox 状态阶梯（与 controls.css .hf-input 同源度量与 token） */
+#comments .form-control {
+  display: block;
+  width: 100%;
+  min-height: var(--hf-control-height);
+  padding: var(--hf-text-padding);
+  border: var(--hf-border-thin) solid var(--hf-control-stroke);
+  border-bottom-color: var(--hf-text-tertiary);
+  border-radius: var(--hf-radius-control);
+  background-color: var(--hf-card);
+  color: var(--hf-text);
+  font-family: inherit;
+  font-size: var(--hf-fs-body);
+  line-height: var(--hf-lh-body);
+  font-weight: var(--hf-fw-body);
+  appearance: none;
+  -webkit-appearance: none;
+  transition:
+    background-color var(--hf-duration-fast) var(--hf-easing-standard),
+    border-color var(--hf-duration-fast) var(--hf-easing-standard),
+    box-shadow var(--hf-duration-fast) var(--hf-easing-standard);
+}
+
+#comments .form-control::placeholder {
+  color: var(--hf-text-secondary);
+  opacity: 1;
+}
+
+#comments input.form-control:hover {
+  background-image: linear-gradient(var(--hf-subtle-tertiary), var(--hf-subtle-tertiary));
+}
+
+#comments .form-control:focus {
+  border-bottom-color: var(--hf-accent);
+  background-color: var(--hf-bg-secondary);
+  box-shadow: inset 0 -1px 0 0 var(--hf-accent);
+  outline: none;
+}
+
+/* textarea 保留后台设置的评论框背景图，故只给 input 清 background-image */
+#comments input.form-control:focus {
+  background-image: none;
+}
+
+#comments .form-control:focus-visible {
+  outline: var(--hf-border-focus) solid var(--hf-focus-outer);
+  outline-offset: 1px;
+  box-shadow:
+    inset 0 -1px 0 0 var(--hf-accent),
+    0 0 0 1px var(--hf-focus-inner);
+}
+
+#comments .form-control:disabled {
+  border-color: var(--hf-control-stroke);
+  background-color: var(--hf-card-secondary);
+  color: var(--hf-text-disabled);
+  cursor: default;
+  box-shadow: none;
+}
+
+#comments textarea.form-control {
+  min-height: calc(var(--hf-control-height) * 3);
+  resize: vertical;
+}
+
+#comments .form-control[aria-invalid='true'] {
+  border-color: var(--hf-critical);
+  border-bottom-color: var(--hf-critical);
+}
+
+#comments .form-control[aria-invalid='true']:focus {
+  box-shadow: inset 0 -1px 0 0 var(--hf-critical);
+}
+
+/* 昵称 / 邮箱 / 网址 */
+#comments #author_info {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+#comments .comment-form-author > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#comments .comment-form-author input.form-control {
+  min-width: 0;
+}
+
+#comments .author-avatar {
+  flex: none;
+  width: var(--hf-control-height);
+  height: var(--hf-control-height);
+  border-radius: 50%;
+  object-fit: cover;
+  background-color: var(--hf-subtle-secondary);
+}
+
+#comments .random_user_name {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--hf-control-height);
+  height: var(--hf-control-height);
+  border: var(--hf-border-thin) solid var(--hf-control-stroke);
+  border-radius: var(--hf-radius-control);
+  background-color: var(--hf-card);
+  font-size: var(--hf-fs-body);
+  cursor: pointer;
+  user-select: none;
+}
+
+#comments .random_user_name:hover {
+  background-color: var(--hf-subtle-secondary);
+}
+
+#comments #welcomeInfo,
+#comments .comment-form > p {
+  margin: 0;
+  color: var(--hf-text-secondary);
+  font-size: var(--hf-fs-caption);
+  line-height: var(--hf-lh-caption);
+}
+
+#comments .show_hide_div {
+  cursor: pointer;
+  font-weight: var(--hf-fw-strong);
+}
+
+/* 私密评论开关：ToggleSwitch 度量（轨道 40×20，滑块 12） */
+#comments .secret_comment {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+#comments .secret_comment_label {
+  color: var(--hf-text-secondary);
+  font-size: var(--hf-fs-caption);
+  line-height: var(--hf-lh-caption);
+  font-weight: var(--hf-fw-strong);
+}
+
+#comments .secret_comment_check {
+  display: flex;
+}
+
+#comments .i-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+  cursor: pointer;
+}
+
+#comments .i-switch input[type='checkbox'] {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  width: var(--hf-switch-track-w);
+  height: var(--hf-switch-track-h);
+  margin: 0;
+  border: var(--hf-border-thin) solid var(--hf-text-tertiary);
+  border-radius: calc(var(--hf-switch-track-h) / 2);
+  background-color: var(--hf-card-stroke);
+  cursor: pointer;
+  transition:
+    background-color var(--hf-duration-fast) var(--hf-easing-standard),
+    border-color var(--hf-duration-fast) var(--hf-easing-standard);
+}
+
+#comments .i-switch i {
+  position: absolute;
+  top: 50%;
+  left: 3px;
+  width: var(--hf-switch-knob);
+  height: var(--hf-switch-knob);
+  border-radius: 50%;
+  background-color: var(--hf-text-secondary);
+  transform: translateY(-50%);
+  pointer-events: none;
+  transition:
+    transform var(--hf-duration-normal) var(--hf-easing-decelerate),
+    background-color var(--hf-duration-fast) var(--hf-easing-standard);
+}
+
+#comments .i-switch:hover input[type='checkbox']:not(:checked) {
+  background-color: var(--hf-subtle-secondary);
+}
+
+#comments .i-switch input[type='checkbox']:checked {
+  border-color: var(--hf-accent);
+  background-color: var(--hf-accent);
+}
+
+#comments .i-switch input[type='checkbox']:checked + i {
+  background-color: var(--hf-text-on-accent);
+  transform: translateY(-50%) translateX(20px);
+}
+
+/* 提交按钮与加载态（AccentButtonStyle 阶梯） */
+#comments .comment-form > .form-group:last-child {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+
+#comments button#submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--hf-control-height);
+  padding: var(--hf-button-padding);
+  border: var(--hf-border-thin) solid var(--hf-card-stroke);
+  border-top-color: var(--hf-control-stroke);
+  border-radius: var(--hf-radius-control);
+  background-color: var(--hf-accent);
+  color: var(--hf-text-on-accent);
+  font-family: inherit;
+  font-size: var(--hf-fs-body);
+  line-height: var(--hf-lh-body);
+  font-weight: var(--hf-fw-body);
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color var(--hf-duration-fast) var(--hf-easing-standard),
+    border-color var(--hf-duration-fast) var(--hf-easing-standard);
+}
+
+#comments button#submit:hover {
+  background-color: var(--hf-accent-secondary);
+}
+
+#comments button#submit:active {
+  border-color: transparent;
+  background-color: var(--hf-accent-tertiary);
+}
+
+#comments button#submit:disabled {
+  border-color: transparent;
+  background-color: color-mix(in srgb, var(--hf-text-disabled) 60%, transparent);
+  color: var(--hf-text-on-accent);
+  cursor: default;
+}
+
+#comments button#submit .text-active {
+  display: none;
+}
+
+#comments #comment_form.is-loading button#submit > span:first-child {
+  display: none;
+}
+
+#comments #comment_form.is-loading button#submit .text-active {
+  display: inline;
+}
+
+/* 表单内唯一的 .hf-icon 是提交_spinner，仅加载态可见 */
+#comments #comment_form .hf-icon {
+  display: none;
+  width: 16px;
+  height: 16px;
+  color: var(--hf-text-secondary);
+}
+
+#comments #comment_form.is-loading .hf-icon {
+  display: block;
+}
+
+/* 关闭评论 / 仅登录可评论 */
+#comments .commentClose {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 12px 16px;
+  border: var(--hf-border-thin) solid var(--hf-control-stroke);
+  border-radius: var(--hf-radius-control);
+  background-color: var(--hf-card);
+  color: var(--hf-text-secondary);
+  font-size: var(--hf-fs-body);
+  line-height: var(--hf-lh-body);
+}
+
+/* 提交结果（aria-live）与字段级校验提示 */
+#comments .hf-comment-status {
+  margin: 0 0 12px;
+}
+
+#comments .hf-comment-status:empty {
+  display: none;
+}
+
+#comments .hf-comment-status .hf-alert {
+  font-size: var(--hf-fs-body);
+  line-height: var(--hf-lh-body);
+}
+
+#comments .hf-comment-field-error {
+  color: var(--hf-critical);
+  font-size: var(--hf-fs-caption);
+  line-height: var(--hf-lh-caption);
+}
+
+/* ---------- 8. 表情面板（OwO 语义 class，Fluent  flyout 视觉） ---------- */
+
+#comments .OwO {
+  position: relative;
+  display: flex;
+}
+
+#comments .OwO-logo {
+  gap: 6px;
+  min-height: 28px;
+  padding: 2px 8px;
+  color: var(--hf-text-secondary);
+  font-size: var(--hf-fs-caption);
+  line-height: var(--hf-lh-caption);
+}
+
+#comments .OwO-logo .hf-icon {
+  width: 16px;
+  height: 16px;
+}
+
+#comments .OwO-body {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 4px);
+  left: 0;
+  width: min(360px, 100%);
+  padding: 8px;
+  border: var(--hf-border-thin) solid var(--hf-card-stroke);
+  border-radius: var(--hf-radius-overlay);
+  background-color: var(--hf-bg-secondary);
+  background-image: linear-gradient(var(--hf-card), var(--hf-card));
+  box-shadow: var(--hf-shadow-flyout);
+}
+
+#comments .OwO-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 4px 6px;
+  color: var(--hf-text-tertiary);
+  font-size: var(--hf-fs-caption);
+  line-height: var(--hf-lh-caption);
+}
+
+#comments .OwO-items {
+  display: none;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 2px;
+  max-height: 200px;
+  margin: 0;
+  padding: 2px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+#comments .OwO-items.OwO-items-show {
+  display: grid;
+}
+
+#comments .OwO-items-emoji {
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+}
+
+#comments .OwO-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 4px 6px;
+  overflow: hidden;
+  border-radius: var(--hf-radius-control);
+  color: var(--hf-text);
+  font-size: var(--hf-fs-caption);
+  line-height: var(--hf-lh-caption);
+  text-align: center;
+  cursor: pointer;
+}
+
+#comments .OwO-item:hover {
+  background-color: var(--hf-subtle-secondary);
+}
+
+#comments .OwO-item:active {
+  background-color: var(--hf-subtle-tertiary);
+}
+
+#comments .OwO-item img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+
+#comments .OwO-bar {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: var(--hf-border-thin) solid var(--hf-divider);
+}
+
+#comments .OwO-packages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#comments .OwO-package {
+  padding: 2px 8px;
+  border-radius: var(--hf-radius-control);
+  color: var(--hf-text-secondary);
+  font-size: var(--hf-fs-caption);
+  line-height: var(--hf-lh-caption);
+  cursor: pointer;
+}
+
+#comments .OwO-package:hover {
+  background-color: var(--hf-subtle-secondary);
+}
+
+#comments .OwO-package-active {
+  background-color: var(--hf-subtle-secondary);
+  color: var(--hf-accent-text);
+  font-weight: var(--hf-fw-strong);
+}
+
+#comments .OwO-empty {
+  padding: 12px;
+  color: var(--hf-text-tertiary);
+  font-size: var(--hf-fs-caption);
+  line-height: var(--hf-lh-caption);
+}
+
+/* ---------- 9. 空状态 ---------- */
+
+#comments .hf-comment-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 32px 16px;
+  border: var(--hf-border-thin) dashed var(--hf-control-stroke-secondary);
+  border-radius: var(--hf-radius-overlay);
+  background-color: var(--hf-card-secondary);
+  color: var(--hf-text-tertiary);
+  font-size: var(--hf-fs-body);
+  line-height: var(--hf-lh-body);
+  text-align: center;
+}
+
+#comments .hf-comment-empty .hf-icon {
+  width: 28px;
+  height: 28px;
+  color: var(--hf-text-disabled);
+}
+
+/* ---------- 10. 分页 ---------- */
+
+#comments #comment-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 16px;
+}
+
+#comments #comment-navigation:empty {
+  display: none;
+}
+
+#comments #comment-navigation .page-numbers {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--hf-control-height);
+  min-height: var(--hf-control-height);
+  padding: 0 8px;
+  border: var(--hf-border-thin) solid var(--hf-control-stroke);
+  border-radius: var(--hf-radius-control);
+  background-color: var(--hf-card);
+  color: var(--hf-text-secondary);
+  font-size: var(--hf-fs-body);
+  line-height: var(--hf-lh-body);
+  font-variant-numeric: tabular-nums;
+}
+
+#comments #comment-navigation a.page-numbers:hover {
+  background-color: var(--hf-subtle-secondary);
+  color: var(--hf-text);
+  text-decoration: none;
+}
+
+#comments #comment-navigation .page-numbers.current {
+  border-color: var(--hf-accent);
+  background-color: var(--hf-accent);
+  color: var(--hf-text-on-accent);
+  font-weight: var(--hf-fw-strong);
+}
+
+#comments #comment-navigation .page-numbers.dots {
+  border-color: transparent;
+  background-color: transparent;
+}
+
+#comments #comment-navigation .hf-icon {
+  width: 14px;
+  height: 14px;
+}
+
+/* ---------- 11. 窄屏 ---------- */
+
+@media (max-width: 600px) {
+  #comments div.comment-body {
+    grid-template-columns: 32px minmax(0, 1fr);
+    gap: 8px;
+    padding: 10px 12px;
+  }
+
+  #comments a.comment-avatar,
+  #comments a.comment-avatar img {
+    width: 32px;
+    height: 32px;
+  }
+
+  #comments .comment-meta {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  #comments .comment-children {
+    margin-left: 8px;
+    padding-left: 12px;
+  }
+
+  #comments .comment-children > li.comment-body::before {
+    top: 24px;
+    left: -12px;
+    width: 12px;
+  }
+
+  #comments #author_info {
+    grid-template-columns: 1fr;
+  }
+
+  #comments #respond {
+    padding: 12px;
+  }
+
+  #comments .OwO-body {
+    width: 100%;
+  }
+}
+
+/* ---------- 12. 减动效降级 ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  #comments .animate-spin {
+    animation: none;
+  }
+
+  #comments li.comment-body.is-new > div.comment-body {
+    animation: none;
+  }
+
+  #comments .i-switch i,
+  #comments .form-control,
+  #comments a.post-comment-star,
+  #comments a.comment-reply-link,
+  #comments button#submit {
+    transition: none;
+  }
+}

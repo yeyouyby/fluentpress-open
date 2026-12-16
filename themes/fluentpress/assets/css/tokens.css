@@ -1,0 +1,431 @@
+/*
+ * FluentPress 设计变量。控件度量沿用 Fluent 体系，页面和材质使用主题自己的配色。
+ *
+ * 层色模型（勿混用）：
+ *   base 为页面底，layer 和 card 为内容卡的静态层次。
+ *   正文使用实色阅读面。头栏、播放器与临时面板使用亚克力。
+ */
+
+:root {
+  --hf-radius-control: 6px;
+  --hf-radius-overlay: 12px;
+  --hf-radius-card: 10px;
+
+  /* 字号 ramp：Caption12 Body14 BodyStrong14 BodyLarge18 Subtitle20 Title28 TitleLarge40 Display68 */
+  --hf-fs-caption: 12px;
+  --hf-fs-body: 14px;
+  --hf-fs-body-large: 18px;
+  --hf-fs-subtitle: 20px;
+  --hf-fs-title: 28px;
+  --hf-fs-title-large: 40px;
+  --hf-fs-display: 68px;
+  --hf-fw-body: 400;
+  --hf-fw-strong: 600; /* SemiBold */
+
+  --hf-lh-caption: 16px;
+  --hf-lh-body: 20px;
+  --hf-lh-body-large: 24px;
+  --hf-lh-subtitle: 28px;
+  --hf-lh-title: 36px;
+  --hf-lh-title-large: 52px;
+  --hf-lh-display: 88px;
+
+  /* 控件度量（Button/TextBox/CheckBox/ToggleSwitch/ToolTip/FlyoutPresenter 真源） */
+  --hf-control-height: 32px;
+  --hf-button-padding: 5px 11px 6px;
+  --hf-text-padding: 5px 10px 6px 6px;
+  --hf-border-thin: 1px;
+  --hf-border-focus: 2px;
+  --hf-checkbox-box: 20px;
+  --hf-radio-box: 20px;
+  --hf-switch-track-w: 40px;
+  --hf-switch-track-h: 20px;
+  --hf-switch-knob: 12px;
+  --hf-tooltip-padding: 6px 9px 8px;
+  --hf-flyout-padding: 15px 16px 17px;
+
+  /* 动效：Fluent 标准缓动与时长 */
+  --hf-duration-fast: 83ms;
+  --hf-duration-normal: 167ms;
+  --hf-duration-slow: 250ms;
+  --hf-easing-standard: cubic-bezier(0.33, 0, 0.67, 1);
+  --hf-easing-decelerate: cubic-bezier(0.1, 0.9, 0.2, 1);
+
+  --hf-reading-size: clamp(1rem, 0.97rem + 0.18vw, 1.0625rem);
+  --hf-reading-measure: 72ch;
+  --hf-acrylic-blur: 22px;
+  --hf-acrylic-fill: var(--hf-acrylic-fallback);
+  --hf-acrylic-strong: var(--hf-flyout-fill);
+  --hf-acrylic-filter: none;
+  --hf-acrylic-sheen: linear-gradient(180deg, var(--hf-acrylic-light), transparent 70%);
+
+  --hf-acrylic-rim: inset 0 1px 0 var(--hf-acrylic-light);
+  --hf-accent-base: var(--hf-accent);
+}
+
+/* 配色独立于深浅外观。预设只替换强调色与材质色，正文仍使用实色。 */
+:root,
+[data-hf-palette='blue'] {
+  --hf-palette-light: #005fb8;
+  --hf-palette-light-text: #004587;
+  --hf-palette-dark: #60c4ff;
+  --hf-palette-dark-text: #94d5ff;
+}
+
+[data-hf-palette='teal'] {
+  --hf-palette-light: #00746b;
+  --hf-palette-light-text: #005a52;
+  --hf-palette-dark: #53d6c5;
+  --hf-palette-dark-text: #91eadd;
+}
+
+[data-hf-palette='green'] {
+  --hf-palette-light: #286c42;
+  --hf-palette-light-text: #195734;
+  --hf-palette-dark: #83d49a;
+  --hf-palette-dark-text: #aee6bb;
+}
+
+[data-hf-palette='amber'] {
+  --hf-palette-light: #885600;
+  --hf-palette-light-text: #6f4300;
+  --hf-palette-dark: #f5c36d;
+  --hf-palette-dark-text: #ffdb9b;
+}
+
+[data-hf-palette='orange'] {
+  --hf-palette-light: #a44419;
+  --hf-palette-light-text: #803513;
+  --hf-palette-dark: #ffab82;
+  --hf-palette-dark-text: #ffcdb4;
+}
+
+[data-hf-palette='rose'] {
+  --hf-palette-light: #ad3963;
+  --hf-palette-light-text: #8a2549;
+  --hf-palette-dark: #f9a4c5;
+  --hf-palette-dark-text: #ffc5da;
+}
+
+[data-hf-palette='violet'] {
+  --hf-palette-light: #6550a4;
+  --hf-palette-light-text: #503989;
+  --hf-palette-dark: #bba8ff;
+  --hf-palette-dark-text: #d4c6ff;
+}
+
+[data-hf-palette='night'] {
+  --hf-palette-light: #434fa3;
+  --hf-palette-light-text: #364287;
+  --hf-palette-dark: #9babff;
+  --hf-palette-dark-text: #c7d1ff;
+}
+
+[data-hf-palette='graphite'] {
+  --hf-palette-light: #4e5c70;
+  --hf-palette-light-text: #384354;
+  --hf-palette-dark: #bcc8db;
+  --hf-palette-dark-text: #dce4f3;
+}
+
+/* ---------- 深色 ---------- */
+:root,
+[data-hf-theme='dark'] {
+  color-scheme: dark;
+
+  --hf-bg-base: #151a23;
+  --hf-bg-secondary: #11151d;
+  --hf-layer: rgba(39, 49, 65, 0.58);
+  --hf-layer-alt: rgba(255, 255, 255, 0.051); /* LayerFillColorAlt #0DFFFFFF */
+  --hf-card: rgba(255, 255, 255, 0.051);      /* CardBackgroundFillColorDefault #0DFFFFFF */
+  --hf-card-secondary: rgba(255, 255, 255, 0.031); /* #08FFFFFF */
+
+  --hf-text: #ffffff;                        /* TextFillColorPrimary */
+  --hf-text-secondary: rgba(255, 255, 255, 0.773); /* #C5FFFFFF */
+  --hf-text-tertiary: rgba(231, 239, 253, 0.68);
+  --hf-text-disabled: rgba(255, 255, 255, 0.365);  /* #5DFFFFFF */
+  --hf-text-on-accent: #000000;              /* TextOnAccentFillColorPrimary */
+
+  --hf-subtle-secondary: rgba(255, 255, 255, 0.059); /* SubtleFillColorSecondary #0FFFFFFF */
+  --hf-subtle-tertiary: rgba(255, 255, 255, 0.039);  /* #0AFFFFFF */
+  --hf-control-stroke: rgba(255, 255, 255, 0.071);   /* ControlStrokeColorDefault #12FFFFFF */
+  --hf-control-stroke-secondary: rgba(255, 255, 255, 0.094); /* #18FFFFFF */
+  --hf-card-stroke: rgba(207, 224, 251, 0.11);
+  --hf-divider: rgba(207, 224, 251, 0.1);
+
+  --hf-accent: var(--hf-palette-dark);
+  --hf-accent-text: var(--hf-palette-dark-text);
+  --hf-accent-secondary: var(--hf-accent);
+  --hf-accent-tertiary: var(--hf-accent-text);
+  --hf-accent-wash: var(--hf-subtle-secondary);
+
+  --hf-success: #6ccb5f;
+  --hf-caution: #fce100;
+  --hf-critical: #ff99a4;
+  --hf-focus-outer: #ffffff;
+  --hf-focus-inner: rgba(0, 0, 0, 0.7);
+
+  --hf-ambient: radial-gradient(ellipse at 84% 0%, rgba(68, 111, 181, 0.12), transparent 69%);
+  --hf-mica-fill: #1c232f;
+  --hf-mica-sheen: linear-gradient(135deg, rgba(174, 210, 252, 0.055), transparent 75%);
+  --hf-acrylic-base: #202836;
+  --hf-acrylic-near: #252e3d;
+  --hf-mica-tint-strength: 7%;
+  --hf-mica-ambient-strength: 13%;
+  --hf-navigation-surface: #191f2a;
+  --hf-reading-surface: #1e2531;
+  --hf-surface-stroke: rgba(213, 230, 255, 0.14);
+  --hf-acrylic-fallback: #242d3b;
+  --hf-flyout-fill: #252e3d;
+  --hf-acrylic-tint: rgba(27, 36, 50, 0.82);
+  --hf-acrylic-strong-tint: rgba(31, 40, 54, 0.94);
+  --hf-acrylic-light: rgba(167, 209, 255, 0.05);
+  --hf-shadow-card: 0 1px 3px rgba(4, 9, 18, 0.16);
+  --hf-shadow-flyout: 0 10px 26px rgba(3, 7, 16, 0.32), 0 2px 5px rgba(3, 7, 16, 0.18);
+}
+
+/* ---------- 浅色（源码 Light 字典） ---------- */
+[data-hf-theme='light'] {
+  color-scheme: light;
+
+  --hf-bg-base: #edf1f7;
+  --hf-bg-secondary: #e6ecf5;
+  --hf-layer: rgba(255, 255, 255, 0.5);   /* #80FFFFFF */
+  --hf-layer-alt: #ffffff;                /* LayerFillColorAlt */
+  --hf-card: rgba(255, 255, 255, 0.702);  /* #B3FFFFFF */
+  --hf-card-secondary: rgba(246, 246, 246, 0.5); /* #80F6F6F6 */
+
+  --hf-text: rgba(0, 0, 0, 0.894);            /* #E4000000 */
+  --hf-text-secondary: rgba(0, 0, 0, 0.62);   /* #9E000000 */
+  --hf-text-tertiary: #526174;
+  --hf-text-disabled: rgba(0, 0, 0, 0.361);   /* #5C000000 */
+  --hf-text-on-accent: #ffffff;
+
+  --hf-subtle-secondary: rgba(0, 0, 0, 0.035); /* #09000000 */
+  --hf-subtle-tertiary: rgba(0, 0, 0, 0.024);  /* #06000000 */
+  --hf-control-stroke: rgba(0, 0, 0, 0.059);   /* #0F000000 */
+  --hf-control-stroke-secondary: rgba(0, 0, 0, 0.161); /* #29000000 */
+  --hf-card-stroke: rgba(29, 60, 106, 0.12);
+  --hf-divider: rgba(29, 60, 106, 0.1);
+
+  --hf-accent: var(--hf-palette-light);
+  --hf-accent-text: var(--hf-palette-light-text);
+  --hf-accent-secondary: var(--hf-accent);
+  --hf-accent-tertiary: var(--hf-accent-text);
+  --hf-accent-wash: var(--hf-subtle-secondary);
+
+  --hf-success: #0f7b0f;
+  --hf-caution: #9d5d00;
+  --hf-critical: #c42b1c;
+  --hf-focus-outer: rgba(0, 0, 0, 0.894);
+  --hf-focus-inner: rgba(255, 255, 255, 0.7);
+
+  --hf-ambient: radial-gradient(ellipse at 84% 0%, rgba(135, 179, 236, 0.16), transparent 73%);
+  --hf-mica-fill: #eff4fb;
+  --hf-mica-sheen: linear-gradient(135deg, rgba(255, 255, 255, 0.42), transparent 76%);
+  --hf-acrylic-base: #f6f8fd;
+  --hf-acrylic-near: #fafbfe;
+  --hf-mica-tint-strength: 5%;
+  --hf-mica-ambient-strength: 10%;
+  --hf-navigation-surface: #edf2f9;
+  --hf-reading-surface: #ffffff;
+  --hf-surface-stroke: rgba(49, 80, 128, 0.14);
+  --hf-acrylic-fallback: #f4f7fd;
+  --hf-flyout-fill: #f9fbff;
+  --hf-acrylic-tint: rgba(245, 248, 255, 0.81);
+  --hf-acrylic-strong-tint: rgba(249, 251, 255, 0.94);
+  --hf-acrylic-light: rgba(255, 255, 255, 0.24);
+  --hf-shadow-card: 0 1px 3px rgba(29, 57, 95, 0.06);
+  --hf-shadow-flyout: 0 10px 24px rgba(29, 57, 95, 0.14), 0 2px 5px rgba(29, 57, 95, 0.08);
+}
+
+/* 跟随系统：未显式指定主题时由系统偏好决定 */
+@media (prefers-color-scheme: light) {
+  :root:not([data-hf-theme]) {
+    color-scheme: light;
+    --hf-bg-base: #edf1f7;
+    --hf-bg-secondary: #e6ecf5;
+    --hf-layer: rgba(255, 255, 255, 0.5);
+    --hf-layer-alt: #ffffff;
+    --hf-card: rgba(255, 255, 255, 0.702);
+    --hf-card-secondary: rgba(246, 246, 246, 0.5);
+    --hf-text: rgba(0, 0, 0, 0.894);
+    --hf-text-secondary: rgba(0, 0, 0, 0.62);
+    --hf-text-tertiary: #526174;
+    --hf-text-disabled: rgba(0, 0, 0, 0.361);
+    --hf-text-on-accent: #ffffff;
+    --hf-subtle-secondary: rgba(0, 0, 0, 0.035);
+    --hf-subtle-tertiary: rgba(0, 0, 0, 0.024);
+    --hf-control-stroke: rgba(0, 0, 0, 0.059);
+    --hf-control-stroke-secondary: rgba(0, 0, 0, 0.161);
+    --hf-card-stroke: rgba(29, 60, 106, 0.12);
+    --hf-divider: rgba(29, 60, 106, 0.1);
+    --hf-accent: var(--hf-palette-light);
+    --hf-accent-text: var(--hf-palette-light-text);
+    --hf-accent-secondary: var(--hf-accent);
+    --hf-accent-tertiary: var(--hf-accent-text);
+    --hf-accent-wash: var(--hf-subtle-secondary);
+    --hf-success: #0f7b0f;
+    --hf-caution: #9d5d00;
+    --hf-critical: #c42b1c;
+    --hf-focus-outer: rgba(0, 0, 0, 0.894);
+    --hf-focus-inner: rgba(255, 255, 255, 0.7);
+    --hf-ambient: radial-gradient(ellipse at 84% 0%, rgba(135, 179, 236, 0.16), transparent 73%);
+    --hf-mica-fill: #eff4fb;
+    --hf-mica-sheen: linear-gradient(135deg, rgba(255, 255, 255, 0.42), transparent 76%);
+    --hf-acrylic-base: #f6f8fd;
+    --hf-acrylic-near: #fafbfe;
+    --hf-mica-tint-strength: 5%;
+    --hf-mica-ambient-strength: 10%;
+    --hf-navigation-surface: #edf2f9;
+    --hf-reading-surface: #ffffff;
+    --hf-surface-stroke: rgba(49, 80, 128, 0.14);
+    --hf-acrylic-fallback: #f4f7fd;
+    --hf-flyout-fill: #f9fbff;
+    --hf-acrylic-tint: rgba(245, 248, 255, 0.81);
+    --hf-acrylic-strong-tint: rgba(249, 251, 255, 0.94);
+    --hf-acrylic-light: rgba(255, 255, 255, 0.24);
+    --hf-shadow-card: 0 1px 3px rgba(29, 57, 95, 0.06);
+    --hf-shadow-flyout: 0 10px 24px rgba(29, 57, 95, 0.14), 0 2px 5px rgba(29, 57, 95, 0.08);
+  }
+}
+
+/* 以强调色给稳定的云母底与半透明亚克力着色。保持阅读层与状态色独立。 */
+@supports (color: color-mix(in srgb, white, black)) {
+  :root,
+  [data-hf-theme] {
+    --hf-accent-secondary: color-mix(in srgb, var(--hf-accent) 82%, var(--hf-accent-text));
+    --hf-accent-tertiary: color-mix(in srgb, var(--hf-accent) 62%, var(--hf-accent-text));
+    --hf-accent-wash: color-mix(in srgb, var(--hf-accent) 10%, transparent);
+    --hf-mica-ambient: color-mix(in srgb, var(--hf-accent) var(--hf-mica-ambient-strength), transparent);
+    --hf-ambient: radial-gradient(ellipse at 81% -13%, var(--hf-mica-ambient), transparent 72%);
+    --hf-mica-fill: color-mix(in srgb, var(--hf-accent) var(--hf-mica-tint-strength), var(--hf-acrylic-base));
+    --hf-navigation-surface: color-mix(in srgb, var(--hf-accent) var(--hf-mica-tint-strength), var(--hf-bg-secondary));
+    --hf-acrylic-fallback: color-mix(in srgb, var(--hf-accent) var(--hf-mica-tint-strength), var(--hf-acrylic-base));
+    --hf-flyout-fill: color-mix(in srgb, var(--hf-accent) var(--hf-mica-tint-strength), var(--hf-acrylic-near));
+    --hf-acrylic-tint: color-mix(in srgb, var(--hf-acrylic-fallback) 82%, transparent);
+    --hf-acrylic-strong-tint: color-mix(in srgb, var(--hf-flyout-fill) 92%, transparent);
+  }
+}
+
+/* 星空只替换页面底和色调。 */
+html.hf-starfield {
+  --hf-space-base: #070a14;
+  --hf-space-horizon: #101421;
+  --hf-space:
+    radial-gradient(1100px 700px at 18% -8%, rgba(76, 194, 255, 0.1), transparent 62%),
+    radial-gradient(900px 620px at 88% 12%, rgba(140, 120, 255, 0.1), transparent 60%),
+    radial-gradient(1200px 800px at 50% 108%, rgba(0, 120, 212, 0.12), transparent 65%),
+    linear-gradient(178deg, #070a14 0%, #0a0f1e 46%, #05070f 100%);
+  --hf-star-rgb: 255, 255, 255;
+  --hf-meteor-rgb: 214, 236, 255;
+  --hf-navigation-surface: #151c2a;
+  --hf-layer: rgba(35, 44, 61, 0.76);
+  --hf-layer-alt: rgba(255, 255, 255, 0.045);
+  --hf-card: rgba(255, 255, 255, 0.055);
+  --hf-card-secondary: rgba(255, 255, 255, 0.03);
+}
+
+html.hf-starfield[data-hf-theme='light'] {
+  --hf-space-base: #eef1f6;
+  --hf-space-horizon: #e3e9f3;
+  --hf-space:
+    radial-gradient(1100px 700px at 18% -8%, rgba(0, 95, 184, 0.1), transparent 62%),
+    radial-gradient(900px 620px at 88% 12%, rgba(120, 110, 220, 0.1), transparent 60%),
+    radial-gradient(1200px 800px at 50% 108%, rgba(76, 194, 255, 0.14), transparent 65%),
+    linear-gradient(178deg, #eef2fa 0%, #e7ecf7 46%, #dfe6f4 100%);
+  --hf-star-rgb: 96, 116, 156;
+  --hf-meteor-rgb: 60, 96, 160;
+  --hf-navigation-surface: #edf2fb;
+  --hf-layer: rgba(255, 255, 255, 0.46);
+  --hf-layer-alt: rgba(255, 255, 255, 0.7);
+  --hf-card: rgba(255, 255, 255, 0.6);
+  --hf-card-secondary: rgba(246, 246, 246, 0.42);
+}
+
+@media (prefers-color-scheme: light) {
+  html.hf-starfield:not([data-hf-theme]) {
+    --hf-space-base: #eef1f6;
+    --hf-space-horizon: #e3e9f3;
+    --hf-space:
+      radial-gradient(1100px 700px at 18% -8%, rgba(0, 95, 184, 0.1), transparent 62%),
+      radial-gradient(900px 620px at 88% 12%, rgba(120, 110, 220, 0.1), transparent 60%),
+      radial-gradient(1200px 800px at 50% 108%, rgba(76, 194, 255, 0.14), transparent 65%),
+      linear-gradient(178deg, #eef2fa 0%, #e7ecf7 46%, #dfe6f4 100%);
+    --hf-star-rgb: 96, 116, 156;
+    --hf-meteor-rgb: 60, 96, 160;
+    --hf-navigation-surface: #edf2fb;
+    --hf-layer: rgba(255, 255, 255, 0.46);
+    --hf-layer-alt: rgba(255, 255, 255, 0.7);
+    --hf-card: rgba(255, 255, 255, 0.6);
+    --hf-card-secondary: rgba(246, 246, 246, 0.42);
+  }
+}
+
+@supports (color: color-mix(in srgb, white, black)) {
+  html.hf-starfield,
+  html.hf-starfield[data-hf-theme] {
+    --hf-space:
+      radial-gradient(ellipse at 16% 105%, var(--hf-mica-ambient), transparent 68%),
+      radial-gradient(ellipse at 89% -15%, var(--hf-mica-ambient), transparent 70%),
+      linear-gradient(154deg, var(--hf-space-base), var(--hf-space-horizon));
+    --hf-navigation-surface: color-mix(in srgb, var(--hf-mica-fill) 78%, var(--hf-space-horizon));
+  }
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root {
+    --hf-acrylic-fill: var(--hf-acrylic-tint);
+    --hf-acrylic-strong: var(--hf-acrylic-strong-tint);
+    --hf-acrylic-filter: blur(var(--hf-acrylic-blur)) saturate(110%);
+  }
+}
+
+@media (max-width: 767px) {
+  :root {
+    --hf-acrylic-blur: 12px;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  :root {
+    --hf-acrylic-fill: var(--hf-acrylic-fallback);
+    --hf-acrylic-strong: var(--hf-flyout-fill);
+    --hf-acrylic-filter: none;
+    --hf-acrylic-sheen: none;
+    --hf-acrylic-rim: inset 0 0 transparent;
+  }
+}
+
+@media (forced-colors: active) {
+  :root {
+    --hf-ambient: none;
+    --hf-space: none;
+    --hf-navigation-surface: Canvas;
+    --hf-mica-fill: Canvas;
+    --hf-mica-sheen: none;
+    --hf-reading-surface: Canvas;
+    --hf-acrylic-fill: Canvas;
+    --hf-acrylic-strong: Canvas;
+    --hf-flyout-fill: Canvas;
+    --hf-surface-stroke: CanvasText;
+    --hf-focus-outer: Highlight;
+  }
+}
+
+/* 减动效：全局压平 */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --hf-duration-fast: 0ms;
+    --hf-duration-normal: 0ms;
+    --hf-duration-slow: 0ms;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

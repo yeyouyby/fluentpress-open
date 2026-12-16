@@ -15,7 +15,7 @@ try {
   page.on('pageerror', error => errors.push(error.message));
   await page.route('**/*', route => route.abort());
   await page.setContent('<!doctype html><html lang="zh-CN"><meta charset="utf-8"><div class="hfc-writer"></div></html>');
-  const base = 'plugins/fluentpress-writer/assets/';
+  const base = 'plugins/fluentpress-core/assets/';
   for (const path of ['css/writer.css', 'vendor/katex/katex.min.css']) await page.addStyleTag({path: base + path});
   for (const path of [
     'vendor/markdown/markdown-it.min.js','vendor/markdown/turndown.js','vendor/markdown/turndown-plugin-gfm.js',

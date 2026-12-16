@@ -2,7 +2,7 @@
 // Run with PHP CLI only. No database or active WordPress installation is needed.
 if (PHP_SAPI !== 'cli') exit;
 define('ABSPATH', __DIR__);
-$root = dirname(__DIR__) . '/plugins/fluentpress-writer/';
+$root = dirname(__DIR__) . '/plugins/fluentpress-core/';
 require $root . 'assets/vendor/parsedown/Parsedown.php';
 require $root . 'includes/MathMarkdown.php';
 require $root . 'includes/MathMarkdownParser.php';

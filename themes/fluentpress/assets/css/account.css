@@ -1,0 +1,213 @@
+.hf-account {
+  position: relative;
+  list-style: none;
+}
+
+.hf-account__details {
+  position: relative;
+}
+
+.hf-account__trigger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 7px 10px;
+  min-height: 38px;
+  border-radius: var(--hf-radius-control, 6px);
+  color: var(--hf-text, #20242a);
+  cursor: pointer;
+  list-style: none;
+}
+
+.hf-account__trigger::-webkit-details-marker { display: none; }
+.hf-account__trigger:hover,
+.hf-account__details[open] > .hf-account__trigger { background: var(--hf-subtle-secondary, #e9edf3); }
+.hf-account .hf-account__login {
+  border-radius: 8px;
+  background: var(--hf-subtle-secondary, #e9edf3);
+  color: var(--hf-accent-text, #005fb8);
+  font-weight: 600;
+}
+.hf-account .hf-account__login:hover {
+  background: var(--hf-subtle-tertiary, #dbe4ef);
+  color: var(--hf-accent-text, #005fb8);
+}
+.hf-account__trigger .hf-icon,
+.hf-account__links .hf-icon { flex: 0 0 18px; width: 18px; height: 18px; }
+.hf-account__trigger .hf-account__chevron { flex-basis: 12px; width: 12px; height: 12px; }
+.hf-account__name { max-width: 8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.hf-account__panel {
+  position: absolute;
+  z-index: 15;
+  inset-block-start: calc(100% + 7px);
+  inset-inline-end: 0;
+  width: min(15rem, calc(100vw - 24px));
+  max-block-size: calc(100vh - var(--hs-header-h, 58px) - var(--hf-wpbar-offset, 0px) - 12px);
+  max-block-size: calc(100dvh - var(--hs-header-h, 58px) - var(--hf-wpbar-offset, 0px) - 12px);
+  overflow-y: auto;
+  padding: 7px;
+  border-radius: var(--hf-radius-overlay, 12px);
+  border: 1px solid var(--hf-surface-stroke, #dce2e9);
+  color: var(--hf-text, #20242a);
+  background-color: var(--hf-acrylic-strong, #f7f9fc);
+  background-image: var(--hf-acrylic-sheen, none);
+  backdrop-filter: var(--hf-acrylic-filter, none);
+  box-shadow: var(--hf-shadow-flyout, 0 12px 40px #10131d2b);
+  transform-origin: top right;
+}
+
+.hf-account__details[open] > .hf-account__panel {
+  animation: hf-account-appear var(--hf-duration-normal, 180ms) var(--hf-easing-decelerate, ease-out) both;
+}
+
+.hf-account__title {
+  margin: 6px 9px 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--hf-divider, #dce2e9);
+  color: var(--hf-text-secondary, #425369);
+  font-size: var(--hf-fs-caption, 12px);
+  overflow-wrap: anywhere;
+}
+
+.hf-account__links { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.hf-account__link {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  gap: 8px;
+  padding: 6px 9px;
+  border-radius: var(--hf-radius-control, 6px);
+  color: inherit;
+  text-decoration: none;
+}
+
+.hf-account__link:hover { color: inherit; background: var(--hf-subtle-secondary, #e9edf3); text-decoration: none; }
+.hf-account :is(summary, a):focus-visible { outline: 2px solid var(--hf-accent, #005fb8); outline-offset: 2px; }
+
+/* Signed-in WordPress shows its own toolbar above the site's top navigation. */
+html:has(> body.admin-bar) {
+  --hf-wpbar-offset: var(--wp-admin--admin-bar--height, 32px);
+  scroll-padding-top: calc(var(--hs-header-h) + var(--hf-wpbar-offset) + 16px);
+}
+body.admin-bar {
+  --hf-signed-in-nav-top: calc(var(--hs-header-h) + var(--hf-wpbar-offset, 0px));
+}
+
+body.admin-bar #header { top: var(--hf-wpbar-offset, 0px); }
+body.admin-bar .app-aside-fix #aside {
+  top: var(--hf-signed-in-nav-top);
+  height: calc(100vh - var(--hf-signed-in-nav-top) - var(--hf-player-space, 0px));
+  height: calc(100dvh - var(--hf-signed-in-nav-top) - var(--hf-player-space, 0px));
+}
+body.admin-bar #rightAside {
+  top: calc(var(--hf-signed-in-nav-top) + var(--hs-gap));
+  max-height: calc(100vh - var(--hf-signed-in-nav-top) - var(--hs-gap) * 2);
+}
+
+@media (max-width: 991px) {
+  body.admin-bar #aside,
+  body.admin-bar .app:not(.app-aside-fix) #aside {
+    top: var(--hf-signed-in-nav-top);
+    height: calc(100vh - var(--hf-signed-in-nav-top) - var(--hf-player-space, 0px));
+    height: calc(100dvh - var(--hf-signed-in-nav-top) - var(--hf-player-space, 0px));
+  }
+  body.admin-bar .hf-aside-backdrop { top: var(--hf-signed-in-nav-top); }
+}
+
+@media (max-width: 782px) {
+  html:has(> body.admin-bar) { --hf-wpbar-offset: var(--wp-admin--admin-bar--height, 46px); }
+}
+
+@media (max-width: 600px) {
+  body.admin-bar #wpadminbar { position: fixed; }
+}
+
+@keyframes hf-account-appear {
+  from { opacity: 0; transform: translateY(-5px) scale(.985); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (max-width: 540px) { .hf-account__name { display: none; } }
+@media (max-width: 640px) {
+  #easyLogin .hf-account__login .hf-account__name { display: inline; }
+  #easyLogin .hf-account__login .hf-icon { display: none; }
+  .app-header .hf-account .hf-account__panel {
+    position: absolute;
+    inset-block-start: calc(100% + 7px);
+    inset-inline: auto 0;
+  }
+  body.admin-bar .hf-appearance-control > .hf-appearance { top: var(--hf-signed-in-nav-top); }
+}
+@media (prefers-reduced-motion: reduce) { .hf-account__details[open] > .hf-account__panel { animation: none; } }
+
+/* Keep WordPress and identity-provider forms usable while giving them the site's material palette. */
+body.login {
+  --hf-login-bg: #eef3fa;
+  --hf-login-card: #ffffffeb;
+  --hf-login-card-solid: #fff;
+  --hf-login-text: #20262f;
+  --hf-login-stroke: #c2cedd;
+  --hf-login-accent: #005fb8;
+  --hf-login-button-text: #fff;
+  background: var(--hf-login-bg);
+  color: var(--hf-login-text);
+  font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+}
+
+body.login #login { width: min(380px, calc(100vw - 32px)); padding-top: clamp(24px, 8vh, 70px); }
+body.login :is(form, .message, .notice, .success) {
+  border: 1px solid var(--hf-login-stroke);
+  border-radius: 12px;
+  background: var(--hf-login-card);
+  box-shadow: 0 14px 34px #0b234c13;
+}
+
+body.login :is(form, .message, .notice, .success) p,
+body.login form label { color: var(--hf-login-text); }
+body.login :is(a, #nav a, #backtoblog a, .button-secondary) { color: var(--hf-login-accent); }
+body.login form .input {
+  border-color: var(--hf-login-stroke);
+  border-radius: 7px;
+  color: var(--hf-login-text);
+  background: var(--hf-login-card-solid);
+}
+
+body.login .button-primary {
+  border-color: var(--hf-login-accent);
+  border-radius: 7px;
+  padding-inline: 12px;
+  background: var(--hf-login-accent);
+  color: var(--hf-login-button-text);
+}
+body.login .button-primary:hover { filter: brightness(.9); }
+body.login :is(a, button, input):focus-visible { outline: 2px solid var(--hf-login-accent); outline-offset: 2px; }
+
+body.login .fp-turnstile-wrap { margin-block: 10px 14px; }
+body.login .fp-resend-link { margin-block: 10px; }
+body.login .fp-resend-link a { text-underline-offset: 3px; }
+
+@media (prefers-color-scheme: dark) {
+  body.login {
+    color-scheme: dark;
+    --hf-login-bg: #161e2c;
+    --hf-login-card: #202a39;
+    --hf-login-card-solid: #182230;
+    --hf-login-text: #e9f1ff;
+    --hf-login-stroke: #445367;
+    --hf-login-accent: #8fcbff;
+    --hf-login-button-text: #122034;
+  }
+}
+
+.app-header .navbar-brand .hf-site-emblem { width:28px; height:28px; border-radius:8px; object-fit:cover; flex:none; }
+@media(min-width:350px) and (max-width:414px) {
+  #header_left .navbar-brand .hf-site-emblem { width:24px; height:24px; }
+  #header_left #navbar-brand-day:has(.hf-site-emblem) { gap:5px; }
+  #header_left #navbar-brand-day .hf-site-emblem + .brand-name {font-size:12px;}
+
+}
+@media(max-width:376px) {
+  #header_left #navbar-brand-day > .hf-site-emblem + .brand-name { display:none; }
+}

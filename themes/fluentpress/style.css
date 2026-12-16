@@ -1,0 +1,54 @@
+/*
+Theme Name: FluentPress
+Author: FluentPress Contributors
+Description: 采用 Fluent 风格的 WordPress 主题，支持首页头图轮换、一言轮播、层级导航、文章目录、阅读收藏与续读。
+Version: 1.11.0
+Requires at least: 6.0
+Tested up to: 6.8
+Requires PHP: 8.0
+License: AGPL-3.0-only
+License URI: https://www.gnu.org/licenses/agpl-3.0.html
+Text Domain: fluentpress
+Tags: blog, two-columns, three-columns, custom-menu, custom-logo, featured-images, threaded-comments, translation-ready
+*/
+/* Keep the sidebar identity recognizable when no profile image is available. */
+[data-hf-avatar] > [hidden] {
+  display: none !important;
+}
+
+.hf-avatar-fallback {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 1px solid var(--hf-divider);
+  background: var(--hf-subtle-secondary);
+  color: var(--hf-accent);
+}
+
+.hf-avatar-fallback .hf-icon {
+  width: 42%;
+  height: 42%;
+}
+
+.hf-pjax-loading::before {
+  position: fixed;
+  z-index: 10000;
+  inset: 0 0 auto;
+  height: 3px;
+  background: var(--hf-accent, #66c6ff);
+  content: "";
+  pointer-events: none;
+  animation: hf-pjax-progress 550ms ease-out both;
+  transform-origin: left;
+}
+
+@keyframes hf-pjax-progress {
+  from { transform: scaleX(.12); }
+  to { transform: scaleX(.86); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hf-pjax-loading::before { animation: none; }
+}

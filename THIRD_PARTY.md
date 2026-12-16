@@ -1,27 +1,43 @@
-# 代码来源与许可
+# 第三方代码、素材和服务清单
 
-FluentPress Open 的新主题、默认 SVG、阅读交互、插件入口、Gutenberg 适配器、新写作工具、测试和打包脚本使用 [AGPL-3.0-only](LICENSE)。本版本的开发者署名为 FluentPress Contributors。
+适用于 FluentPress 1.11.0 和 FluentPress Core 1.8.0。主题路径从 `themes/fluentpress/` 起算，插件路径从 `plugins/fluentpress-core/` 起算。版本及来源按随包文件、原注释和上游发行文件核对。未标明版本的资源不推测具体版本。
 
-## 原有开源部分
+## 随安装包分发的代码和素材
 
-FluentPress Writer 从本项目 FluentPress Core 1.7.0 中独立的写作、公式解析和区块渲染模块发展而来。原模块署名 FluentPress Contributors，原许可 GPL-2.0-or-later。在本组合中按 [GPL 第 3 版](LICENSES/GPL-3.0.txt) 使用，原有代码继续适用其许可。2026-12-16 的改动包括拆分插件、改写区块编辑入口、调整资源注册、Markdown 转换、表格操作、文档导航、查找替换、导出和公式重绘。两份许可证的第 13 条描述了组合和网络交互的条件。
+| 组件 | 用途和位置 | 许可及说明 |
+| --- | --- | --- |
+| [Microsoft Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons) | 主题 `assets/icons/`、`assets/js/player.js` 内的图标路径，插件 `assets/image/link.svg` | MIT，见各图标目录的 LICENSE |
+| [Microsoft WinUI](https://github.com/microsoft/microsoft-ui-xaml) | `assets/css/controls.css` 及 `bundle.css` 的控件尺寸、状态和参数参考 XAML 资源 | MIT，见 `assets/css/WinUI-LICENSE.txt`。不包含 WinUI 运行库 |
+| [PHP QR Code](https://github.com/t0k4rt/phpqrcode) 1.1.4 | 主题 `libs/component/phpqrcode.php`，本地二维码生成，含原作者和 libqrencode 相关署名 | LGPL-3.0-or-later，见源文件及同目录 phpqrcode-LICENSE.txt |
+| [Meting](https://github.com/metowolf/Meting/tree/v1.5.7) 1.5.7 | 插件 `libs/Meting.php`，保留网易云、QQ 音乐，调整类名与 HTTP 请求实现 | MIT，见 `libs/Meting-LICENSE.txt`。音乐内容及服务使用条件另计 |
+| [KaTeX](https://www.npmjs.com/package/katex/v/0.19.1) 0.19.1 | 主题和插件 `assets/vendor/katex/`，主题另含 auto-render | MIT，见 katex/LICENSE。字体和部分字形另见下文 |
+| [markdown-it](https://www.npmjs.com/package/markdown-it/v/15.1.0) 15.1.0 | 插件 `assets/vendor/markdown/markdown-it.min.js`，浏览器 UMD 发行文件，处理实时预览 | MIT，见 markdown-it-LICENSE.txt |
+| [Turndown](https://www.npmjs.com/package/turndown/v/7.2.5) 7.2.5 | 插件 `assets/vendor/markdown/turndown.js`，将可视化内容转回 Markdown | MIT，见 turndown-LICENSE.txt |
+| [Turndown GFM](https://www.npmjs.com/package/turndown-plugin-gfm/v/1.0.2) 1.0.2 | 插件 `assets/vendor/markdown/turndown-plugin-gfm.js`，表格等扩展语法 | MIT，见 turndown-plugin-gfm-LICENSE.txt |
+| [Parsedown](https://github.com/erusev/parsedown/tree/1.8.0) 1.8.0 | 插件 `assets/vendor/parsedown/Parsedown.php`，服务端渲染，增加 `HFC\Vendor` 命名空间 | MIT，见 parsedown/LICENSE.txt |
 
-WordPress 由站点另行安装，详见 [WordPress 许可说明](https://wordpress.org/about/license/)。本仓库没有打包 WordPress、站点数据库或旧版主题。开发测试依赖见 package.json，不随安装包发布。
+- [KaTeX 字体项目](https://github.com/KaTeX/katex-fonts) 的许可随两包中的 `katex/FONTS-MIT.txt` 提供。上游 `src/stretchy.ts` 对从数学字体改编的部分 SVG 字形标注了 SIL Open Font License 1.1，见 `katex/OFL.txt`。
+- markdown-it 的浏览器发行包内含 entities、linkify-it、mdurl、punycode.js、uc.micro。各自的 BSD 或 MIT 许可文件位于插件 `assets/vendor/markdown/*-LICENSE.txt`。
+- [WordPress](https://wordpress.org/about/license/) 由管理员另行安装。Gutenberg、媒体库、REST API、评论和账号接口使用站点的 WordPress 运行环境。开发测试依赖 Playwright Core 与 @sparticuz/chromium，未打进安装包。
 
-## 插件内的运行依赖
+## 可能产生外部请求的功能
 
-下表路径相对于插件的 `assets/vendor/`。原版权和许可文本随相应文件提供。主题安装包不包含这些库。
+| 功能 | 服务与触发条件 |
+| --- | --- |
+| 在线一言 | 默认使用本地诗句。启用在线来源后，服务器定时请求一言 Hitokoto |
+| 云歌单与媒体 | 配置相应来源后请求网易云音乐或 QQ 音乐及其媒体域名。只用主题音乐目录时不需要云解析。自填 JSON、内容中的远程封面、歌词和音频会引用对应站点 |
+| 注册验证 | 配置后使用 Cloudflare Turnstile 客户端和服务端验证，邮件由站点邮件通道或配置的 CloudMail 兼容 API 处理 |
+| 头像与镜像 | WordPress 头像设置可能涉及 Gravatar。主题可配置头像镜像、主题资源镜像和图片 CDN，支持又拍云、七牛云、阿里云 OSS、腾讯云等地址规则 |
+| 分享和站外入口 | QQ 空间与微博分享、备案网站、GitHub 账号和友链等通常由访客点击访问。统计脚本、外部图片、第三方评论模板和文章嵌入由站点管理者自行配置 |
 
-| 项目 | 版本 | 本地路径与用途 | 许可 |
-| --- | --- | --- | --- |
-| [KaTeX](https://github.com/KaTeX/KaTeX/tree/v0.19.1) | 0.19.1 | `katex/`，JS、样式和随附字体 | MIT，另见下方字形说明 |
-| [markdown-it](https://github.com/markdown-it/markdown-it/tree/15.1.0) | 15.1.0 | `markdown/markdown-it.min.js`，上游浏览器 UMD 文件 | MIT |
-| [Turndown](https://www.npmjs.com/package/turndown/v/7.2.5) | 7.2.5 | `markdown/turndown.js`，可视化内容转 Markdown | MIT |
-| [Turndown GFM](https://www.npmjs.com/package/turndown-plugin-gfm/v/1.0.2) | 1.0.2 | `markdown/turndown-plugin-gfm.js`，扩展表格等语法 | MIT |
-| [Parsedown](https://github.com/erusev/parsedown/tree/1.8.0) | 1.8.0 | `parsedown/Parsedown.php`，服务端渲染，增加 `HFC\Vendor` 命名空间以避免类冲突 | MIT |
+## 源码中出现过的其他名称
 
-markdown-it 浏览器包还包含 entities、linkify-it、mdurl、punycode.js、uc.micro 的代码。各自的 BSD 或 MIT 授权文本见 `markdown/*-LICENSE.txt`。
+- `libs/CDN.php` 保留旧版资源表，其中列有 Bootstrap、MDUI、jQuery、MathJax、Vditor、ECharts、highlight.js 及 jsDelivr、BootCDN、字节、百度、新浪、Staticfile、cdnjs.loli 等地址。资源表中的 URL 不能直接作为实际加载证据。主题前端的统计图使用自有 SVG 实现，公式使用随包 KaTeX。WordPress 或其他插件也可能单独加载 jQuery。
+- 播放器兼容旧版 APlayer / skPlayer 命名，评论兼容 OwO 表情数据格式。未发现这三个项目的独立运行库随包分发。写作交互参考 [TOAST UI Editor](https://github.com/nhn/tui.editor) 和 [Tiptap](https://tiptap.dev/docs/editor/extensions/nodes/table)，没有打包它们的运行库。
+- 主题内四张夜景和各自的缩略图来自本项目提供的原版发布包，校验值见 scripts/artwork.json。发布包不含歌曲、商业曲库、站点专属头像和登录背景。站点自行添加的图片、歌词和音乐需另行确认使用权限。
 
-[KaTeX 字体项目](https://github.com/KaTeX/katex-fonts) 的许可见 `katex/FONTS-MIT.txt`。上游对从字体改编的数学 SVG 字形另有 [SIL Open Font License 1.1](https://openfontlicense.org/) 声明，详见 `katex/OFL.txt` 和 KaTeX 源码中的 `src/stretchy.ts`。仅随插件提供上游原始发行文件。
+## 项目许可与历史来源说明
 
-交互设计参考 TOAST UI Editor 的双模式编辑和 Tiptap 的表格命令。未复制这两个项目的实现、图标或样式。
+本次按项目提供方的原创声明和授权，以 [GNU AGPL-3.0-only](LICENSE) 发布项目自有代码。旧版本使用 GPL-2.0-or-later 声明。既有许可和第三方权利保留，涉及 GPL 第 3 版与 AGPL 第 3 版的组合条款可参阅两份许可证的第 13 条。GPL 第 3 版文本见 LICENSES/GPL-3.0.txt。
+
+原始文件中有 Typecho、9.2.1 和“移植自原主题”等历史说明，例如 `functions_mine.php`、`libs/Utils.php`、`libs/Theme.php` 和插件 `Action.php`。其中 `libs/Theme.php` 提及“原破解版”。这些是交付源码中的原注释，不能据此确认具体第三方项目、复制范围或权属。项目提供方已声明原创，本清单未将这些注释直接归为独立第三方库，也未独立验证旧版来源。若另有上游版权声明或授权文件，应一并保留。

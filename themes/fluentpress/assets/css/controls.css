@@ -1,0 +1,1464 @@
+/* ==========================================================================
+ * FluentPress — 控件层
+ * 数值全部取自 microsoft/microsoft-ui-xaml (MIT)，本地快照 _ref/winui3/：
+ *   Button.xaml / TextBox.xaml / CheckBox.xaml / RadioButton.xaml /
+ *   ToggleSwitch.xaml / Slider.xaml / ToolTip.xaml / FlyoutPresenter.xaml /
+ *   HyperlinkButton.xaml / Common_themeresources(_any).xaml /
+ *   CornerRadius_themeresources.xaml / TextBlock_themeresources.xaml
+ * 颜色只用 tokens.css 里的 --hf-* token，本文件不写任何颜色字面值。
+ *
+ * XAML 状态画刷 → token 对照（深色 Default 字典 / 浅色 Light 字典）
+ *   ControlFillColorDefault      #0FFFFFFF / #B3FFFFFF  → --hf-card（浅精确）
+ *   ControlFillColorSecondary    #15FFFFFF / #80F9F9F9  → --hf-card 叠 --hf-subtle-tertiary
+ *   ControlFillColorTertiary     #08FFFFFF / #4DF9F9F9  → --hf-card-secondary（深精确）
+ *   ControlFillColorDisabled     #0BFFFFFF / #4DF9F9F9  → --hf-card-secondary
+ *   ControlFillColorInputActive  #B31E1E1E / #FFFFFF    → --hf-bg-secondary
+ *   SubtleFillColorSecondary     #0FFFFFFF / #09000000  → --hf-subtle-secondary（精确）
+ *   SubtleFillColorTertiary      #0AFFFFFF / #06000000  → --hf-subtle-tertiary（精确）
+ *   ControlStrokeColorDefault    #12FFFFFF / #0F000000  → --hf-control-stroke（精确）
+ *   ControlStrokeColorSecondary  #18FFFFFF / #29000000  → --hf-control-stroke-secondary（精确）
+ *   ControlStrongStrokeColorDefault #8BFFFFFF / #72000000 → --hf-text-tertiary（浅精确）
+ *   ControlStrongFillColorDefault   #8BFFFFFF / #72000000 → --hf-text-tertiary
+ *   ControlAltFillColorSecondary #19000000 / #06000000  → --hf-card-stroke（深精确）
+ *   ControlAltFillColorTertiary  #0BFFFFFF / #0F000000  → --hf-subtle-secondary
+ *   ControlAltFillColorQuarternary #12FFFFFF / #18000000 → --hf-control-stroke（深精确）
+ *   AccentFillColorDefault/Secondary(.9)/Tertiary(.8)/Disabled
+ *                                → --hf-accent / --hf-accent-secondary /
+ *                                  --hf-accent-tertiary / color-mix(--hf-text-disabled 60%)
+ *   TextOnAccentFillColorSecondary #80000000 / #B3FFFFFF → color-mix(--hf-text-on-accent 70%)
+ *   SurfaceStrokeColorFlyout     #33000000 / #0F000000  → --hf-card-stroke（浅精确）
+ *   FocusStrokeColorOuter/Inner  → --hf-focus-outer / --hf-focus-inner（精确）
+ *
+ * 度量：ButtonPadding 11,5,11,6 / TextControlThemePadding 10,5,6,6 /
+ *   CheckBoxPadding 8,5,0,0 + CheckBoxHeight 32 / RadioButton Padding 8,6,0,0 /
+ *   ToggleSwitch 轨道 40×20 滑块 12(hover 14, pressed 17×14) /
+ *   Slider 轨道 4 外滑块 18 内滑块 12(hover 14, pressed 10) /
+ *   ToolTipBorderPadding 9,6,9,8 + FontSize 12 + MaxWidth 320 /
+ *   FlyoutContentPadding 16,15,16,17 / ControlCornerRadius 4 / OverlayCornerRadius 8
+ * ========================================================================== */
+
+/* ---------- 0. 共用基底与 Fluent 双环焦点 ---------- */
+
+.hf-btn,
+.hf-input,
+.hf-textarea,
+.hf-select,
+.hf-checkbox,
+.hf-radio,
+.hf-switch,
+.hf-slider,
+.hf-chip,
+.hf-alert,
+.hf-card,
+.hf-flyout,
+.hf-tooltip,
+.hf-progress {
+  box-sizing: border-box;
+  font-family: inherit; /* ContentControlThemeFontFamily */
+}
+
+/* UseSystemFocusVisuals：外环 FocusStrokeColorOuter 2px + 内环 FocusStrokeColorInner 1px。
+   FocusVisualMargin 为负值 → 环位于控件外侧，这里用 outline-offset 复刻。 */
+.hf-btn:focus-visible,
+.hf-input:focus-visible,
+.hf-textarea:focus-visible,
+.hf-select:focus-visible,
+.hf-slider:focus-visible,
+.hf-checkbox input:focus-visible,
+.hf-radio input:focus-visible,
+.hf-switch input:focus-visible,
+.hf-card:focus-visible,
+.hf-chip:focus-visible,
+a.hf-btn:focus-visible {
+  outline: var(--hf-border-focus) solid var(--hf-focus-outer);
+  outline-offset: 1px;
+  box-shadow: 0 0 0 1px var(--hf-focus-inner);
+}
+
+/* 鼠标点击不画环，但输入框仍保留 Focused 状态的强调底边 */
+.hf-btn:focus:not(:focus-visible),
+.hf-checkbox input:focus:not(:focus-visible),
+.hf-radio input:focus:not(:focus-visible),
+.hf-switch input:focus:not(:focus-visible),
+.hf-slider:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* ---------- 1. Button.xaml ---------- */
+
+/* DefaultButtonStyle：ControlFillColorDefault + ControlElevationBorderBrush
+   （渐变 0→3px：0.33 处 ControlStrokeColorSecondary，1.0 处 ControlStrokeColorDefault
+     → 顶边用 secondary，其余用 default） */
+.hf-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--hf-control-height);
+  padding: var(--hf-button-padding); /* 11,5,11,6 */
+  border: var(--hf-border-thin) solid var(--hf-control-stroke);
+  border-top-color: var(--hf-control-stroke-secondary);
+  border-radius: var(--hf-radius-control); /* ControlCornerRadius 4 */
+  background-color: var(--hf-card);
+  color: var(--hf-text); /* TextFillColorPrimary */
+  font-size: var(--hf-fs-body); /* ControlContentThemeFontSize 14 */
+  line-height: var(--hf-lh-body);
+  font-weight: var(--hf-fw-body); /* FontWeight Normal */
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  /* BrushTransition Duration 0:0:0.083 */
+  transition:
+    background-color var(--hf-duration-fast) var(--hf-easing-standard),
+    border-color var(--hf-duration-fast) var(--hf-easing-standard),
+    color var(--hf-duration-fast) var(--hf-easing-standard);
+}
+
+/* PointerOver：ButtonBackgroundPointerOver = ControlFillColorSecondary */
+.hf-btn:hover {
+  background-color: var(--hf-card);
+  background-image: linear-gradient(var(--hf-subtle-tertiary), var(--hf-subtle-tertiary));
+  color: var(--hf-text); /* ButtonForegroundPointerOver = TextFillColorPrimary */
+}
+
+/* Pressed：ButtonBackgroundPressed = ControlFillColorTertiary，
+   ButtonForegroundPressed = TextFillColorSecondary，
+   ButtonBorderBrushPressed = ControlStrokeColorDefault（四边一致） */
+.hf-btn:active {
+  background-color: var(--hf-card-secondary);
+  background-image: none;
+  border-color: var(--hf-control-stroke);
+  color: var(--hf-text-secondary);
+}
+
+/* Disabled：ControlFillColorDisabled + TextFillColorDisabled + ControlStrokeColorDefault */
+.hf-btn:disabled,
+.hf-btn.is-disabled,
+.hf-btn[aria-disabled='true'] {
+  background-color: var(--hf-card-secondary);
+  background-image: none;
+  border-color: var(--hf-control-stroke);
+  color: var(--hf-text-disabled);
+  cursor: default;
+  pointer-events: none;
+}
+
+/* AccentButtonStyle：AccentFillColorDefault / Secondary(.9) / Tertiary(.8) / Disabled，
+   前景 TextOnAccentFillColorPrimary，Pressed 前景 TextOnAccentFillColorSecondary，
+   Pressed/Disabled 边框 ControlFillColorTransparent */
+.hf-btn--accent {
+  background-color: var(--hf-accent);
+  background-image: none;
+  border-color: var(--hf-card-stroke); /* AccentControlElevationBorderBrush 底边 */
+  border-top-color: var(--hf-control-stroke); /* ControlStrokeColorOnAccentDefault #14FFFFFF */
+  color: var(--hf-text-on-accent);
+}
+
+.hf-btn--accent:hover {
+  background-color: var(--hf-accent-secondary);
+  background-image: none;
+  color: var(--hf-text-on-accent);
+}
+
+.hf-btn--accent:active {
+  background-color: var(--hf-accent-tertiary);
+  border-color: transparent;
+  color: color-mix(in srgb, var(--hf-text-on-accent) 70%, transparent);
+}
+
+.hf-btn--accent:disabled,
+.hf-btn--accent.is-disabled,
+.hf-btn--accent[aria-disabled='true'] {
+  background-color: color-mix(in srgb, var(--hf-text-disabled) 60%, transparent);
+  border-color: transparent;
+  color: var(--hf-text-on-accent);
+}
+
+/* 危险操作：源码无 DangerButtonStyle，按 AccentButtonStyle 的状态阶梯
+   （default → .9 → .8）套用 SystemFillColorCritical */
+.hf-btn--danger {
+  background-color: var(--hf-critical);
+  background-image: none;
+  border-color: var(--hf-card-stroke);
+  border-top-color: var(--hf-control-stroke);
+  color: var(--hf-text-on-accent);
+}
+
+.hf-btn--danger:hover {
+  background-color: color-mix(in srgb, var(--hf-critical) 90%, transparent);
+  background-image: none;
+  color: var(--hf-text-on-accent);
+}
+
+.hf-btn--danger:active {
+  background-color: color-mix(in srgb, var(--hf-critical) 80%, transparent);
+  border-color: transparent;
+  color: color-mix(in srgb, var(--hf-text-on-accent) 70%, transparent);
+}
+
+.hf-btn--danger:disabled,
+.hf-btn--danger.is-disabled {
+  background-color: color-mix(in srgb, var(--hf-text-disabled) 60%, transparent);
+  border-color: transparent;
+  color: var(--hf-text-on-accent);
+}
+
+/* SubtleButtonStyle：透明 → SubtleFillColorSecondary → SubtleFillColorTertiary（全部精确） */
+.hf-btn--subtle {
+  background-color: transparent;
+  background-image: none;
+  border-color: transparent;
+}
+
+.hf-btn--subtle:hover {
+  background-color: var(--hf-subtle-secondary);
+  background-image: none;
+  border-color: transparent;
+  color: var(--hf-text);
+}
+
+.hf-btn--subtle:active {
+  background-color: var(--hf-subtle-tertiary);
+  border-color: transparent;
+  color: var(--hf-text-secondary);
+}
+
+.hf-btn--subtle:disabled,
+.hf-btn--subtle.is-disabled {
+  background-color: transparent;
+  border-color: transparent;
+  color: var(--hf-text-disabled);
+}
+
+/* 图标按钮：SubtleButtonStyle + 32×32 方形命中区（ControlContentThemeFontSize 图标 16） */
+.hf-btn--icon {
+  width: var(--hf-control-height);
+  min-width: var(--hf-control-height);
+  height: var(--hf-control-height);
+  padding: 0;
+  gap: 0;
+  background-color: transparent;
+  background-image: none;
+  border-color: transparent;
+  color: var(--hf-text-secondary);
+}
+
+.hf-btn--icon .hf-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.hf-btn--icon:hover {
+  background-color: var(--hf-subtle-secondary);
+  background-image: none;
+  border-color: transparent;
+  color: var(--hf-text);
+}
+
+.hf-btn--icon:active {
+  background-color: var(--hf-subtle-tertiary);
+  border-color: transparent;
+  color: var(--hf-text-tertiary);
+}
+
+.hf-btn--icon:disabled,
+.hf-btn--icon.is-disabled {
+  background-color: transparent;
+  border-color: transparent;
+  color: var(--hf-text-disabled);
+}
+
+/* HyperlinkButton.xaml：AccentTextFillColorPrimary / Secondary / Tertiary / Disabled，
+   背景 transparent → SubtleFillColorSecondary → SubtleFillColorTertiary */
+.hf-btn--link {
+  min-height: 0;
+  padding: var(--hf-button-padding);
+  background-color: transparent;
+  background-image: none;
+  border-color: transparent;
+  color: var(--hf-accent-text);
+}
+
+.hf-btn--link:hover {
+  background-color: var(--hf-subtle-secondary);
+  background-image: none;
+  border-color: transparent;
+  color: var(--hf-accent-text);
+  text-decoration: underline;
+}
+
+.hf-btn--link:active {
+  background-color: var(--hf-subtle-tertiary);
+  border-color: transparent;
+  color: var(--hf-accent); /* AccentTextFillColorTertiary = SystemAccentColorLight2/Dark1 */
+}
+
+.hf-btn--link:disabled,
+.hf-btn--link.is-disabled {
+  background-color: transparent;
+  border-color: transparent;
+  color: var(--hf-text-disabled);
+}
+
+/* ---------- 2. TextBox.xaml ---------- */
+
+/* TextControlBackground = ControlFillColorDefault；
+   TextControlElevationBorderBrush（已 ScaleY=-1 翻转）：
+   顶边 ControlStrokeColorDefault，底边 ControlStrongStrokeColorDefault */
+.hf-input,
+.hf-textarea,
+.hf-select {
+  display: block;
+  width: 100%;
+  min-height: var(--hf-control-height); /* TextControlThemeMinHeight 32 */
+  padding: var(--hf-text-padding); /* TextControlThemePadding 10,5,6,6 */
+  border: var(--hf-border-thin) solid var(--hf-control-stroke);
+  border-bottom-color: var(--hf-text-tertiary);
+  border-radius: var(--hf-radius-control);
+  background-color: var(--hf-card);
+  color: var(--hf-text);
+  font-size: var(--hf-fs-body);
+  line-height: var(--hf-lh-body);
+  font-weight: var(--hf-fw-body);
+  appearance: none;
+  -webkit-appearance: none;
+  transition:
+    background-color var(--hf-duration-fast) var(--hf-easing-standard),
+    border-color var(--hf-duration-fast) var(--hf-easing-standard),
+    box-shadow var(--hf-duration-fast) var(--hf-easing-standard);
+}
+
+.hf-input::placeholder,
+.hf-textarea::placeholder {
+  color: var(--hf-text-secondary); /* TextControlPlaceholderForeground */
+  opacity: 1;
+}
+
+/* PointerOver：TextControlBackgroundPointerOver = ControlFillColorSecondary */
+.hf-input:hover,
+.hf-textarea:hover,
+.hf-select:hover {
+  background-color: var(--hf-card);
+  background-image: linear-gradient(var(--hf-subtle-tertiary), var(--hf-subtle-tertiary));
+}
+
+/* Focused：TextControlBackgroundFocused = ControlFillColorInputActive，
+   TextControlBorderThemeThicknessFocused = 1,1,1,2 且底边取 SystemAccentColor。
+   用 inset 阴影补足第 2px，避免 1px 布局抖动。 */
+.hf-input:focus,
+.hf-textarea:focus,
+.hf-select:focus {
+  background-color: var(--hf-bg-secondary);
+  background-image: none;
+  border-bottom-color: var(--hf-accent);
+  box-shadow: inset 0 -1px 0 0 var(--hf-accent);
+  outline: none;
+}
+
+.hf-input:focus-visible,
+.hf-textarea:focus-visible,
+.hf-select:focus-visible {
+  outline: var(--hf-border-focus) solid var(--hf-focus-outer);
+  outline-offset: 1px;
+  box-shadow:
+    inset 0 -1px 0 0 var(--hf-accent),
+    0 0 0 1px var(--hf-focus-inner);
+}
+
+/* Disabled：ControlFillColorDisabled + ControlStrokeColorDefault + TemporaryTextFillColorDisabled */
+.hf-input:disabled,
+.hf-textarea:disabled,
+.hf-select:disabled {
+  background-color: var(--hf-card-secondary);
+  background-image: none;
+  border-color: var(--hf-control-stroke);
+  color: var(--hf-text-disabled);
+  cursor: default;
+  box-shadow: none;
+}
+
+.hf-input:disabled::placeholder,
+.hf-textarea:disabled::placeholder {
+  color: var(--hf-text-disabled);
+}
+
+.hf-input[readonly],
+.hf-textarea[readonly] {
+  background-color: var(--hf-card-secondary);
+  border-bottom-color: var(--hf-control-stroke);
+}
+
+.hf-textarea {
+  min-height: calc(var(--hf-control-height) * 2.5);
+  resize: vertical;
+  line-height: var(--hf-lh-body);
+}
+
+/* ComboBox 未在快照内：沿用 ButtonPadding 的垂直节奏 + 右侧让位箭头 */
+.hf-select-wrap {
+  position: relative;
+  display: block;
+  width: 100%;
+}
+
+.hf-select {
+  padding-right: 32px;
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+
+.hf-select::-ms-expand {
+  display: none;
+}
+
+.hf-select option {
+  background-color: var(--hf-bg-secondary);
+  color: var(--hf-text);
+}
+
+.hf-select__chevron {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  width: 10px;
+  height: 10px;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: var(--hf-text-secondary); /* TextControlButtonForeground */
+}
+
+.hf-select__chevron::before {
+  content: '';
+  position: absolute;
+  top: 1px;
+  left: 1px;
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.hf-select:hover + .hf-select__chevron {
+  color: var(--hf-text-secondary);
+}
+
+.hf-select:active + .hf-select__chevron {
+  color: var(--hf-text-tertiary); /* TextControlButtonForegroundPressed */
+}
+
+.hf-select:disabled + .hf-select__chevron {
+  color: var(--hf-text-disabled);
+}
+
+/* ---------- 3. CheckBox.xaml ---------- */
+
+/* CheckBoxHeight 32 / CheckBoxPadding 8,5,0,0（内容与框间距 8）/
+   CheckBoxSize 20 / CheckBoxGlyphSize 12 / CheckBoxBorderThickness 1 */
+.hf-checkbox {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--hf-control-height);
+  margin: 0;
+  color: var(--hf-text); /* CheckBoxForegroundUnchecked = TextFillColorPrimary */
+  font-size: var(--hf-fs-body);
+  line-height: var(--hf-lh-body);
+  cursor: pointer;
+}
+
+/* 原生 input 保留可聚焦/键盘可达：appearance:none 直接画框，不用 display:none */
+.hf-checkbox input[type='checkbox'] {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  position: relative;
+  width: var(--hf-checkbox-box); /* CheckBoxSize 20 */
+  height: var(--hf-checkbox-box);
+  margin: 0;
+  border: var(--hf-border-thin) solid var(--hf-text-tertiary); /* ControlStrongStrokeColorDefault */
+  border-radius: var(--hf-radius-control);
+  background-color: var(--hf-card-stroke); /* ControlAltFillColorSecondary */
+  cursor: pointer;
+  transition:
+    background-color var(--hf-duration-fast) var(--hf-easing-standard),
+    border-color var(--hf-duration-fast) var(--hf-easing-standard);
+}
+
+/* UncheckedPointerOver：Fill = ControlAltFillColorTertiary，Stroke 不变 */
+.hf-checkbox:hover input[type='checkbox']:not(:disabled) {
+  background-color: var(--hf-subtle-secondary);
+}
+
+/* UncheckedPressed：Fill = ControlAltFillColorQuarternary，
+   Stroke = ControlStrongStrokeColorDisabled */
+.hf-checkbox:active input[type='checkbox']:not(:disabled),
+.hf-checkbox input[type='checkbox']:active:not(:disabled) {
+  background-color: var(--hf-control-stroke);
+  border-color: var(--hf-text-disabled);
+}
+
+/* Checked：Fill/Stroke = AccentFillColorDefault，Glyph = TextOnAccentFillColorPrimary */
+.hf-checkbox input[type='checkbox']:checked,
+.hf-checkbox input[type='checkbox']:indeterminate {
+  background-color: var(--hf-accent);
+  border-color: var(--hf-accent);
+}
+
+/* CheckedPointerOver / CheckedPressed：AccentFillColorSecondary / Tertiary */
+.hf-checkbox:hover input[type='checkbox']:checked:not(:disabled),
+.hf-checkbox:hover input[type='checkbox']:indeterminate:not(:disabled) {
+  background-color: var(--hf-accent-secondary);
+  border-color: var(--hf-accent-secondary);
+}
+
+.hf-checkbox:active input[type='checkbox']:checked:not(:disabled),
+.hf-checkbox:active input[type='checkbox']:indeterminate:not(:disabled),
+.hf-checkbox input[type='checkbox']:checked:active:not(:disabled) {
+  background-color: var(--hf-accent-tertiary);
+  border-color: var(--hf-accent-tertiary);
+}
+
+/* Disabled：ControlAltFillColorDisabled(透明) + ControlStrongStrokeColorDisabled */
+.hf-checkbox input[type='checkbox']:disabled {
+  background-color: transparent;
+  border-color: var(--hf-text-disabled);
+  cursor: default;
+}
+
+/* CheckedDisabled：AccentFillColorDisabled */
+.hf-checkbox input[type='checkbox']:checked:disabled,
+.hf-checkbox input[type='checkbox']:indeterminate:disabled {
+  background-color: color-mix(in srgb, var(--hf-text-disabled) 60%, transparent);
+  border-color: transparent;
+}
+
+.hf-checkbox:has(input:disabled) {
+  color: var(--hf-text-disabled);
+  cursor: default;
+}
+
+/* 勾选标记：CheckBoxGlyphSize 12，覆盖在框上，pointer-events:none 不挡点击 */
+.hf-checkbox__box {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: var(--hf-checkbox-box);
+  height: var(--hf-checkbox-box);
+  transform: translateY(-50%);
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hf-checkbox__box::after {
+  content: '';
+  width: 12px;
+  height: 12px;
+  background-color: var(--hf-text-on-accent);
+  /* CheckBoxCheckedGlyph E73E 的等价轮廓 */
+  clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+  opacity: 0;
+  transform: scale(0.6);
+  transition:
+    opacity var(--hf-duration-fast) var(--hf-easing-standard),
+    transform var(--hf-duration-fast) var(--hf-easing-decelerate);
+}
+
+.hf-checkbox input:checked ~ .hf-checkbox__box::after {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Indeterminate：CheckBoxIndeterminateGlyph E9AE（横杠） */
+.hf-checkbox input:indeterminate ~ .hf-checkbox__box::after {
+  width: 10px;
+  height: 2px;
+  clip-path: none;
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* CheckedPressed 的勾：TextOnAccentFillColorSecondary */
+.hf-checkbox:active input:checked:not(:disabled) ~ .hf-checkbox__box::after {
+  background-color: color-mix(in srgb, var(--hf-text-on-accent) 70%, transparent);
+}
+
+.hf-checkbox__label {
+  min-width: 0;
+  color: inherit;
+}
+
+/* ---------- 4. RadioButton.xaml ---------- */
+
+/* Padding 8,6,0,0 / OuterEllipse 20×20 StrokeThickness 1 /
+   CheckGlyph 12（PointerOver 14、Pressed 10） */
+.hf-radio {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--hf-control-height);
+  margin: 0;
+  color: var(--hf-text);
+  font-size: var(--hf-fs-body);
+  line-height: var(--hf-lh-body);
+  cursor: pointer;
+}
+
+.hf-radio input[type='radio'] {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  position: relative;
+  width: var(--hf-radio-box);
+  height: var(--hf-radio-box);
+  margin: 0;
+  border: var(--hf-border-thin) solid var(--hf-text-tertiary); /* RadioButtonOuterEllipseStroke */
+  border-radius: 50%;
+  background-color: var(--hf-card-stroke); /* RadioButtonOuterEllipseFill */
+  cursor: pointer;
+  transition:
+    background-color var(--hf-duration-fast) var(--hf-easing-standard),
+    border-color var(--hf-duration-fast) var(--hf-easing-standard);
+}
+
+.hf-radio:hover input[type='radio']:not(:disabled) {
+  background-color: var(--hf-subtle-secondary); /* OuterEllipseFillPointerOver */
+}
+
+.hf-radio:active input[type='radio']:not(:disabled),
+.hf-radio input[type='radio']:active:not(:disabled) {
+  background-color: var(--hf-control-stroke); /* OuterEllipseFillPressed */
+  border-color: var(--hf-text-disabled); /* OuterEllipseStrokePressed */
+}
+
+.hf-radio input[type='radio']:checked {
+  background-color: var(--hf-accent); /* OuterEllipseCheckedFill/Stroke */
+  border-color: var(--hf-accent);
+}
+
+.hf-radio:hover input[type='radio']:checked:not(:disabled) {
+  background-color: var(--hf-accent-secondary);
+  border-color: var(--hf-accent-secondary);
+}
+
+.hf-radio:active input[type='radio']:checked:not(:disabled),
+.hf-radio input[type='radio']:checked:active:not(:disabled) {
+  background-color: var(--hf-accent-tertiary);
+  border-color: var(--hf-accent-tertiary);
+}
+
+.hf-radio input[type='radio']:disabled {
+  background-color: transparent;
+  border-color: var(--hf-text-disabled);
+  cursor: default;
+}
+
+.hf-radio input[type='radio']:checked:disabled {
+  background-color: color-mix(in srgb, var(--hf-text-disabled) 60%, transparent);
+  border-color: transparent;
+}
+
+.hf-radio:has(input:disabled) {
+  color: var(--hf-text-disabled);
+  cursor: default;
+}
+
+/* CheckGlyph：TextOnAccentFillColorPrimary，12 → hover 14 → pressed 10 */
+.hf-radio__dot {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: var(--hf-radio-box);
+  height: var(--hf-radio-box);
+  transform: translateY(-50%);
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hf-radio__dot::after {
+  content: '';
+  width: 12px; /* RadioButtonCheckGlyphSize */
+  height: 12px;
+  border-radius: 50%;
+  background-color: var(--hf-text-on-accent);
+  opacity: 0;
+  transform: scale(0.5);
+  transition:
+    opacity var(--hf-duration-fast) var(--hf-easing-standard),
+    transform var(--hf-duration-normal) var(--hf-easing-decelerate);
+}
+
+.hf-radio input:checked ~ .hf-radio__dot::after {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.hf-radio:hover input:checked:not(:disabled) ~ .hf-radio__dot::after {
+  transform: scale(1.1667); /* 12 → 14 */
+}
+
+.hf-radio:active input:checked:not(:disabled) ~ .hf-radio__dot::after {
+  transform: scale(0.8333); /* 12 → 10 */
+}
+
+.hf-radio__label {
+  min-width: 0;
+  color: inherit;
+}
+
+/* RadioButtons 堆叠容器 */
+.hf-choice-group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.hf-choice-group--grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 4px 12px;
+  align-items: start;
+}
+
+/* ---------- 5. ToggleSwitch.xaml ---------- */
+
+/* OuterBorder 40×20 RadiusX/Y 10，StrokeThickness 1；
+   FillOff = ControlAltFillColorSecondary，StrokeOff = ControlStrongStrokeColorDefault；
+   KnobOff 12×12 = TextFillColorSecondary；KnobOn = TextOnAccentFillColorPrimary；
+   PointerOver 14×14，Pressed 17×14 */
+.hf-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px; /* ToggleSwitchPreContentMargin 10 + 边框余量 */
+  min-height: var(--hf-control-height);
+  margin: 0;
+  color: var(--hf-text);
+  font-size: var(--hf-fs-body);
+  line-height: var(--hf-lh-body);
+  cursor: pointer;
+}
+
+.hf-switch input[type='checkbox'] {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  position: relative;
+  width: var(--hf-switch-track-w); /* 40 */
+  height: var(--hf-switch-track-h); /* 20 */
+  margin: 0;
+  border: var(--hf-border-thin) solid var(--hf-text-tertiary);
+  border-radius: calc(var(--hf-switch-track-h) / 2);
+  background-color: var(--hf-card-stroke); /* ToggleSwitchFillOff */
+  cursor: pointer;
+  transition:
+    background-color var(--hf-duration-fast) var(--hf-easing-standard),
+    border-color var(--hf-duration-fast) var(--hf-easing-standard);
+}
+
+.hf-switch input[type='checkbox']::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 3px; /* SwitchKnobOff Margin -1，居中于左侧 20px 槽位 */
+  width: var(--hf-switch-knob); /* 12 */
+  height: var(--hf-switch-knob);
+  border-radius: 50%;
+  background-color: var(--hf-text-secondary); /* ToggleSwitchKnobFillOff */
+  transform: translateY(-50%);
+  transform-origin: center;
+  transition:
+    transform var(--hf-duration-normal) var(--hf-easing-decelerate),
+    background-color var(--hf-duration-fast) var(--hf-easing-standard);
+}
+
+.hf-switch:hover input[type='checkbox']:not(:disabled) {
+  background-color: var(--hf-subtle-secondary); /* FillOffPointerOver */
+}
+
+.hf-switch:hover input[type='checkbox']:not(:disabled)::after {
+  transform: translateY(-50%) scale(1.1667); /* 12 → 14 */
+}
+
+.hf-switch:active input[type='checkbox']:not(:disabled),
+.hf-switch input[type='checkbox']:active:not(:disabled) {
+  background-color: var(--hf-control-stroke); /* FillOffPressed */
+}
+
+.hf-switch:active input[type='checkbox']:not(:disabled)::after,
+.hf-switch input[type='checkbox']:active:not(:disabled)::after {
+  transform: translateY(-50%) scale(1.4167, 1.1667); /* 12 → 17×14 */
+}
+
+/* On：FillOn/StrokeOn = AccentFillColorDefault，KnobOn = TextOnAccentFillColorPrimary */
+.hf-switch input[type='checkbox']:checked {
+  background-color: var(--hf-accent);
+  border-color: var(--hf-accent);
+}
+
+.hf-switch input[type='checkbox']:checked::after {
+  background-color: var(--hf-text-on-accent);
+  transform: translateY(-50%) translateX(20px); /* 40 - 20 槽位 */
+}
+
+.hf-switch:hover input[type='checkbox']:checked:not(:disabled) {
+  background-color: var(--hf-accent-secondary);
+  border-color: var(--hf-accent-secondary);
+}
+
+.hf-switch:hover input[type='checkbox']:checked:not(:disabled)::after {
+  transform: translateY(-50%) translateX(20px) scale(1.1667);
+}
+
+.hf-switch:active input[type='checkbox']:checked:not(:disabled),
+.hf-switch input[type='checkbox']:checked:active:not(:disabled) {
+  background-color: var(--hf-accent-tertiary);
+  border-color: var(--hf-accent-tertiary);
+}
+
+.hf-switch:active input[type='checkbox']:checked:not(:disabled)::after,
+.hf-switch input[type='checkbox']:checked:active:not(:disabled)::after {
+  transform: translateY(-50%) translateX(18px) scale(1.4167, 1.1667);
+}
+
+.hf-switch input[type='checkbox']:disabled {
+  background-color: transparent;
+  border-color: var(--hf-text-disabled); /* StrokeOffDisabled */
+  cursor: default;
+}
+
+.hf-switch input[type='checkbox']:disabled::after {
+  background-color: var(--hf-text-disabled); /* KnobFillOffDisabled */
+}
+
+.hf-switch input[type='checkbox']:checked:disabled {
+  background-color: color-mix(in srgb, var(--hf-text-disabled) 60%, transparent);
+  border-color: transparent;
+}
+
+.hf-switch input[type='checkbox']:checked:disabled::after {
+  background-color: var(--hf-text-on-accent);
+}
+
+.hf-switch:has(input:disabled) {
+  color: var(--hf-text-disabled);
+  cursor: default;
+}
+
+.hf-switch__label {
+  color: inherit;
+}
+
+/* ---------- 6. Slider.xaml ---------- */
+
+/* SliderTrackThemeHeight 4 / SliderHorizontalHeight 32 /
+   外滑块 18×18 = ControlSolidFillColorDefault + ControlElevationBorderBrush，
+   内滑块 12（PointerOver 14、Pressed 10）= AccentFillColorDefault/.9/.8，
+   轨道 ControlStrongFillColorDefault，已选段 AccentFillColorDefault */
+.hf-slider {
+  --hf-slider-fill: 0%;
+  display: block;
+  width: 100%;
+  height: var(--hf-control-height); /* SliderHorizontalHeight 32 */
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+
+.hf-slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(
+    to right,
+    var(--hf-accent) 0 var(--hf-slider-fill),
+    var(--hf-text-tertiary) var(--hf-slider-fill) 100%
+  );
+}
+
+.hf-slider::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 18px; /* SliderHorizontalThumbWidth */
+  height: 18px;
+  margin-top: -7px;
+  border: var(--hf-border-thin) solid var(--hf-control-stroke);
+  border-radius: 50%;
+  background-color: var(--hf-layer-alt); /* SliderOuterThumbBackground */
+  background-image: radial-gradient(circle closest-side, var(--hf-accent) 99%, transparent 100%);
+  background-size: 12px 12px; /* SliderInnerThumbWidth */
+  background-position: center;
+  background-repeat: no-repeat;
+  transition:
+    background-size var(--hf-duration-normal) var(--hf-easing-standard),
+    background-color var(--hf-duration-fast) var(--hf-easing-standard);
+}
+
+.hf-slider:hover::-webkit-slider-thumb {
+  background-size: 14px 14px;
+  background-image: radial-gradient(circle closest-side, var(--hf-accent-secondary) 99%, transparent 100%);
+}
+
+.hf-slider:active::-webkit-slider-thumb {
+  background-size: 10px 10px;
+  background-image: radial-gradient(circle closest-side, var(--hf-accent-tertiary) 99%, transparent 100%);
+}
+
+.hf-slider::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background-color: var(--hf-text-tertiary);
+}
+
+.hf-slider::-moz-range-progress {
+  height: 4px;
+  border-radius: 2px;
+  background-color: var(--hf-accent);
+}
+
+.hf-slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border: var(--hf-border-thin) solid var(--hf-control-stroke);
+  border-radius: 50%;
+  background-color: var(--hf-layer-alt);
+  background-image: radial-gradient(circle closest-side, var(--hf-accent) 99%, transparent 100%);
+  background-size: 12px 12px;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.hf-slider:hover::-moz-range-thumb {
+  background-size: 14px 14px;
+}
+
+.hf-slider:active::-moz-range-thumb {
+  background-size: 10px 10px;
+}
+
+.hf-slider:hover::-moz-range-progress {
+  background-color: var(--hf-accent-secondary);
+}
+
+.hf-slider:active::-moz-range-progress {
+  background-color: var(--hf-accent-tertiary);
+}
+
+.hf-slider:disabled {
+  cursor: default;
+}
+
+.hf-slider:disabled::-webkit-slider-runnable-track {
+  background: var(--hf-text-disabled); /* ControlStrongFillColorDisabled */
+}
+
+.hf-slider:disabled::-webkit-slider-thumb {
+  background-image: radial-gradient(
+    circle closest-side,
+    color-mix(in srgb, var(--hf-text-disabled) 60%, transparent) 99%,
+    transparent 100%
+  );
+  background-size: 14px 14px; /* Disabled 内滑块 14 */
+}
+
+.hf-slider:disabled::-moz-range-track,
+.hf-slider:disabled::-moz-range-progress {
+  background-color: var(--hf-text-disabled);
+}
+
+.hf-slider:disabled::-moz-range-thumb {
+  background-image: radial-gradient(
+    circle closest-side,
+    color-mix(in srgb, var(--hf-text-disabled) 60%, transparent) 99%,
+    transparent 100%
+  );
+}
+
+/* ---------- 7. ToolTip.xaml ---------- */
+
+/* ToolTipContentThemeFontSize 12 / ToolTipBorderPadding 9,6,9,8 /
+   ToolTipBorderThemeThickness 1 / MaxWidth 320 / ControlCornerRadius 4 /
+   ToolTipBackgroundBrush = AcrylicInAppFillColorDefault（transient chrome，允许亚克力） */
+.hf-tooltip {
+  position: absolute;
+  z-index: 60;
+  max-width: 320px; /* ToolTipMaxWidth */
+  padding: var(--hf-tooltip-padding);
+  border: var(--hf-border-thin) solid var(--hf-surface-stroke);
+  border-radius: var(--hf-radius-control);
+  background-color: var(--hf-acrylic-strong);
+  background-image: var(--hf-acrylic-sheen);
+  -webkit-backdrop-filter: var(--hf-acrylic-filter);
+  backdrop-filter: var(--hf-acrylic-filter);
+  box-shadow: var(--hf-shadow-flyout);
+  color: var(--hf-text); /* ToolTipForeground = TextFillColorPrimary */
+  font-size: var(--hf-fs-caption);
+  line-height: var(--hf-lh-caption);
+  font-weight: var(--hf-fw-body);
+  text-align: start;
+  word-break: break-word;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-2px);
+  transition:
+    opacity var(--hf-duration-normal) var(--hf-easing-standard),
+    transform var(--hf-duration-normal) var(--hf-easing-decelerate),
+    visibility 0s linear var(--hf-duration-normal);
+}
+
+.hf-tooltip.is-open,
+.hf-tooltip-wrap:hover > .hf-tooltip,
+.hf-tooltip-wrap:focus-within > .hf-tooltip {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+  transition-delay: 0s;
+}
+
+.hf-tooltip-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+/* ---------- 8. FlyoutPresenter.xaml ---------- */
+
+/* FlyoutContentPadding 16,15,16,17 / FlyoutBorderThemeThickness 1 /
+   OverlayCornerRadius 8 / AcrylicInAppFillColorDefault + SurfaceStrokeColorFlyout */
+.hf-flyout {
+  position: absolute;
+  z-index: 50;
+  min-width: 120px;
+  max-width: 360px;
+  padding: var(--hf-flyout-padding);
+  border: var(--hf-border-thin) solid var(--hf-surface-stroke);
+  border-radius: var(--hf-radius-overlay);
+  background-color: var(--hf-acrylic-strong);
+  background-image: var(--hf-acrylic-sheen);
+  -webkit-backdrop-filter: var(--hf-acrylic-filter);
+  backdrop-filter: var(--hf-acrylic-filter);
+  box-shadow: var(--hf-shadow-flyout);
+  color: var(--hf-text);
+  font-size: var(--hf-fs-body);
+  line-height: var(--hf-lh-body);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px) scale(0.98);
+  transform-origin: top center;
+  transition:
+    opacity var(--hf-duration-normal) var(--hf-easing-standard),
+    transform var(--hf-duration-normal) var(--hf-easing-decelerate),
+    visibility 0s linear var(--hf-duration-normal);
+}
+
+.hf-flyout.is-open {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0) scale(1);
+  transition-delay: 0s;
+}
+
+/* ---------- 9. 内容卡：实色层，不用 backdrop-filter ---------- */
+
+/* 内容卡以底色、描边和阴影区分层次。 */
+.hf-card {
+  position: relative;
+  border: var(--hf-border-thin) solid var(--hf-card-stroke);
+  border-radius: var(--hf-radius-card);
+  background-color: var(--hf-reading-surface);
+  box-shadow: var(--hf-shadow-card);
+  color: var(--hf-text);
+  font-size: var(--hf-fs-body);
+  line-height: var(--hf-lh-body);
+}
+
+.hf-card--secondary {
+  background-color: var(--hf-layer);
+}
+
+.hf-card--padded {
+  padding: 16px;
+}
+
+/* 可交互卡：SubtleFillColorSecondary / Tertiary 走 reveal 高光层，不改背景合成 */
+.hf-card.is-interactive {
+  cursor: pointer;
+  transition: background-color var(--hf-duration-normal) var(--hf-easing-standard),
+    border-color var(--hf-duration-fast) var(--hf-easing-standard);
+}
+
+.hf-card.is-interactive:hover {
+  background-color: var(--hf-layer-alt);
+  border-color: var(--hf-control-stroke-secondary);
+}
+
+.hf-card.is-interactive:active {
+  border-color: var(--hf-control-stroke);
+}
+
+.hf-card:focus-visible {
+  box-shadow:
+    0 0 0 1px var(--hf-focus-inner),
+    var(--hf-shadow-card);
+}
+
+/* 亚克力：只给头栏 / 播放器 / 浮层这类 transient chrome */
+.hf-acrylic {
+  background-color: var(--hf-acrylic-strong);
+  background-image: var(--hf-acrylic-sheen);
+  -webkit-backdrop-filter: var(--hf-acrylic-filter);
+  backdrop-filter: var(--hf-acrylic-filter);
+}
+
+/* Reveal 高光：默认坐标在面外（-100%），未 hover 不出现光斑 */
+.hf-reveal {
+  --hf-reveal-x: -100%;
+  --hf-reveal-y: -100%;
+  position: relative;
+  isolation: isolate;
+}
+
+.hf-reveal::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1; /* isolation:isolate 保证负层仍在自身背景之上、内容之下 */
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(
+    180px circle at var(--hf-reveal-x) var(--hf-reveal-y),
+    var(--hf-subtle-secondary),
+    transparent 70%
+  );
+  opacity: 0;
+  transition: opacity var(--hf-duration-normal) var(--hf-easing-standard);
+}
+
+.hf-reveal:hover::before,
+.hf-reveal:focus-within::before {
+  opacity: 1;
+}
+
+/* ---------- 10. Chip / Alert（SystemFillColor 语义色） ---------- */
+
+.hf-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  padding: 2px 8px;
+  border: var(--hf-border-thin) solid var(--hf-control-stroke);
+  border-radius: var(--hf-radius-control);
+  background-color: var(--hf-subtle-secondary);
+  color: var(--hf-text-secondary);
+  font-size: var(--hf-fs-caption);
+  line-height: var(--hf-lh-caption);
+  white-space: nowrap;
+}
+
+.hf-chip .hf-icon {
+  width: 14px;
+  height: 14px;
+}
+
+/* SystemFillColorSuccess / Critical + 对应 Background 色调（token 派生，不写字面值） */
+.hf-chip.is-ok {
+  border-color: color-mix(in srgb, var(--hf-success) 40%, transparent);
+  background-color: color-mix(in srgb, var(--hf-success) 14%, transparent);
+  color: var(--hf-success);
+}
+
+.hf-chip.is-bad {
+  border-color: color-mix(in srgb, var(--hf-critical) 40%, transparent);
+  background-color: color-mix(in srgb, var(--hf-critical) 14%, transparent);
+  color: var(--hf-critical);
+}
+
+.hf-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 16px;
+  border: var(--hf-border-thin) solid var(--hf-control-stroke);
+  border-radius: var(--hf-radius-control);
+  background-color: var(--hf-card);
+  color: var(--hf-text);
+  font-size: var(--hf-fs-body);
+  line-height: var(--hf-lh-body);
+}
+
+.hf-alert .hf-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+}
+
+.hf-alert--success {
+  border-color: color-mix(in srgb, var(--hf-success) 40%, transparent);
+  background-color: color-mix(in srgb, var(--hf-success) 12%, var(--hf-card));
+}
+
+.hf-alert--success .hf-icon {
+  color: var(--hf-success);
+}
+
+.hf-alert--error {
+  border-color: color-mix(in srgb, var(--hf-critical) 40%, transparent);
+  background-color: color-mix(in srgb, var(--hf-critical) 12%, var(--hf-card));
+}
+
+.hf-alert--error .hf-icon {
+  color: var(--hf-critical);
+}
+
+/* ---------- 11. 图标（Fluent System Icons sprite） ---------- */
+
+.hf-icon {
+  width: 1em;
+  height: 1em;
+  fill: currentColor;
+  vertical-align: -0.125em;
+  flex: none;
+}
+
+.hf-icon-sprite {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* ---------- 12. 进度条 ---------- */
+
+.hf-progress {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 4px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 2px;
+  background-color: var(--hf-subtle-secondary);
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.hf-progress__bar {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background-color: var(--hf-accent);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform var(--hf-duration-slow) var(--hf-easing-decelerate);
+}
+
+.hf-progress::-webkit-progress-bar {
+  background-color: var(--hf-subtle-secondary);
+  border-radius: 2px;
+}
+
+.hf-progress::-webkit-progress-value {
+  background-color: var(--hf-accent);
+  border-radius: 2px;
+}
+
+.hf-progress::-moz-progress-bar {
+  background-color: var(--hf-accent);
+  border-radius: 2px;
+}
+
+/* 不确定态：只动 transform */
+.hf-progress--indeterminate .hf-progress__bar {
+  width: 40%;
+  transform: scaleX(1);
+  animation: hf-progress-slide 1.6s var(--hf-easing-standard) infinite;
+}
+
+@keyframes hf-progress-slide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(250%);
+  }
+}
+
+/* ---------- 13. 减动效降级（tokens.css 已把时长压平，这里再关掉位移） ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .hf-reveal::before {
+    display: none;
+  }
+
+  .hf-progress--indeterminate .hf-progress__bar {
+    animation: none;
+    width: 100%;
+    opacity: 0.6;
+  }
+
+  .hf-tooltip,
+  .hf-flyout {
+    transform: none;
+  }
+
+  .hf-checkbox__box::after,
+  .hf-radio__dot::after,
+  .hf-switch input[type='checkbox']::after {
+    transition: none;
+  }
+}
+/* 搜索框沿用文本控件的圆角、底线与焦点反馈。 */
+.hf-search {
+  --hf-search-height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--hf-search-height);
+  padding: 0 10px;
+  border-radius: var(--hf-radius-control);
+  background: var(--hf-card);
+  border: var(--hf-border-thin) solid var(--hf-control-stroke);
+  border-bottom-color: var(--hf-control-stroke-secondary);
+  transition: background var(--hf-duration-fast) var(--hf-easing-standard),
+    border-color var(--hf-duration-fast) var(--hf-easing-standard);
+}
+
+.hf-search:hover {
+  background: var(--hf-subtle-tertiary);
+  border-color: var(--hf-control-stroke-secondary);
+}
+
+.hf-search:focus-within {
+  background: var(--hf-reading-surface);
+  border-color: var(--hf-control-stroke-secondary);
+  border-bottom-color: var(--hf-accent);
+  box-shadow: inset 0 -1px 0 var(--hf-accent);
+}
+
+.hf-search__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--hf-text-tertiary);
+  cursor: pointer;
+  border-radius: var(--hf-radius-control);
+}
+
+.hf-search__btn:hover {
+  color: var(--hf-text-secondary);
+}
+
+.hf-search__btn:focus-visible {
+  outline: var(--hf-border-focus) solid var(--hf-focus-outer);
+  outline-offset: 1px;
+}
+
+.hf-search__btn .hf-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.hf-search__input {
+  /* basis 必须是 0：auto 会把 input 的固有宽度（约 150px）算进祖先的
+     min-content，导致头栏里的搜索容器无法收缩，把右侧按钮整段挤出视口。 */
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--hf-text);
+  font-size: var(--hf-fs-body);
+  line-height: var(--hf-lh-body);
+  font-family: inherit;
+  outline: none;
+  appearance: none;
+}
+
+.hf-search__input::placeholder {
+  color: var(--hf-text-tertiary);
+}
+
+.hf-search__input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.hf-search__spin {
+  display: none;
+  color: var(--hf-text-tertiary);
+}
+
+.hf-search.is-loading .hf-search__spin {
+  display: inline-flex;
+  animation: hf-spin 900ms linear infinite;
+}
+
+.hf-search.is-loading .hf-search__btn {
+  display: none;
+}
+
+@keyframes hf-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hf-search.is-loading .hf-search__spin {
+    animation: none;
+  }
+}
+
+/* 搜索容器：承载联想下拉的定位上下文。min-width:0 让它在窄头栏里可收缩 */
+.hf-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.hf-search-wrap .hf-search {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.hf-search-wrap .search_modal_list {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 900;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.hf-search-wrap .search_modal_list.hide {
+  display: none;
+}

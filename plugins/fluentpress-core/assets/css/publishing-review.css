@@ -1,0 +1,113 @@
+.hfc-publishing {
+    max-width: 1080px;
+    border-radius: 12px;
+    background: var(--hfc-muted);
+}
+
+.hfc-publishing .hfc-publishing__header,
+.hfc-publishing__section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 10px 18px;
+}
+
+.hfc-publishing__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+
+.hfc-publishing__metrics {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin: 0 0 16px;
+}
+
+.hfc-publishing__metrics > div,
+.hfc-publishing__section {
+    min-width: 0;
+    border: 1px solid var(--hfc-border);
+    border-radius: 10px;
+    padding: clamp(12px, 2vw, 22px);
+    background: var(--hfc-paper);
+}
+
+.hfc-publishing__metrics dt {
+    color: var(--hfc-sub);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.hfc-publishing__metrics dd {
+    margin: 4px 0 0;
+    font-size: clamp(20px, 3vw, 29px);
+    font-weight: 630;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.18;
+}
+
+.hfc-publishing__section {
+    margin-top: 12px;
+}
+
+.hfc-publishing__section h2 {
+    margin: 0;
+    color: var(--hfc-text);
+    font-size: 17px;
+}
+
+.hfc-publishing__section p,
+.hfc-publishing__meta {
+    color: var(--hfc-sub);
+}
+
+.hfc-publishing__section p {
+    margin: 4px 0 0;
+}
+
+.hfc-publishing__list {
+    display: grid;
+    margin: 14px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.hfc-publishing__list li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px 16px;
+    margin: 0;
+    padding: 10px 0;
+    border-top: 1px solid var(--hfc-border);
+    overflow-wrap: anywhere;
+}
+
+.hfc-publishing__post {
+    font-weight: 560;
+    text-underline-offset: 2px;
+}
+
+.hfc-publishing__meta,
+.hfc-publishing__missing {
+    display: block;
+    font-size: 13px;
+}
+
+.hfc-publishing__missing {
+    color: var(--hfc-sub);
+}
+
+.hfc-publishing__section .hfc-publishing__empty {
+    margin-top: 14px;
+    border-top: 1px solid var(--hfc-border);
+    padding-top: 10px;
+}
+
+@media (max-width: 625px) {
+    .hfc-publishing__metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .hfc-publishing__list li { grid-template-columns: minmax(0, 1fr); }
+}

@@ -8,3 +8,18 @@ node_modules
 wp-config.php
 wp-content/
 .DS_Store
+# Local media are public on the installed site, but never commit them with the code.
+/themes/fluentpress/assets/music/*
+!/themes/fluentpress/assets/music/README.txt
+/themes/fluentpress/assets/**/*.mp3
+/themes/fluentpress/assets/**/*.m4a
+/themes/fluentpress/assets/**/*.wav
+/themes/fluentpress/assets/**/*.ogg
+/themes/fluentpress/assets/**/*.opus
+/themes/fluentpress/assets/**/*.flac
+/themes/fluentpress/assets/**/*.lrc
+/themes/fluentpress/assets/images/covers/*
+!/themes/fluentpress/assets/images/covers/coast*.webp
+!/themes/fluentpress/assets/images/covers/railway*.webp
+!/themes/fluentpress/assets/images/covers/reading-desk*.webp
+!/themes/fluentpress/assets/images/covers/riverside*.webp

@@ -1,0 +1,895 @@
+/* ==========================================================================
+ * FluentPress — 音乐播放器（优化版）
+ * 结构契约见 libs/Content.php::parseGlobalPlayer 与
+ * libs/content/ScodeParse.php::parseSingleMusic / parsePlayerAttribute：
+ *   .fp_aplayer.player-global  > .fp_aplayer_music[data-*]
+ *   .fp_aplayer.player-content > .fp_aplayer_music[data-*]
+ * 本文件只负责播放器 chrome（常驻条 / 收起小圆 / 展开面板 / 文内加入卡）。
+ *
+ * 视觉：播放条与面板属 transient chrome → 用 .hf-acrylic（controls.css）；
+ *      圆角只用 --hf-radius-control / --hf-radius-overlay；
+ *      颜色一律走 tokens.css 的 --hf-*，本文件不写任何颜色字面值。
+ * 控件：按钮复用 .hf-btn / .hf-btn--subtle / .hf-btn--icon / .hf-btn--accent，
+ *      进度与音量复用 input[type=range].hf-slider（原生键盘可达）。
+ * ========================================================================== */
+
+/* ---------- 0. 局部度量变量与正文避让 ---------- */
+
+html.hf-player-active {
+  --hf-player-h: 64px;          /* 常驻条高度 */
+  --hf-player-cover: 40px;      /* 条内封面 */
+  --hf-player-mini: 56px;       /* 收起态小圆直径 */
+  --hf-player-gap: 12px;        /* 距屏幕边缘 */
+  --hf-player-bottom: calc(var(--hf-player-gap) + env(safe-area-inset-bottom, 0px));
+  --hf-player-list-h: 260px;    /* 列表/歌词滚动区高度，JS 按 listMaxHeight 覆盖 */
+  --hf-player-space: calc(var(--hf-player-h) + var(--hf-player-bottom) + var(--hf-player-gap));
+}
+
+/* 收起态只需要给小圆让位 */
+html.hf-player-active[data-hf-player='mini'] {
+  --hf-player-space: calc(var(--hf-player-mini) + var(--hf-player-bottom));
+}
+
+/* 页脚避让：播放条常驻，正文与页脚不被压住（选择器特异度高于 body 基础样式） */
+html.hf-player-active body {
+  padding-bottom: var(--hf-player-space);
+}
+
+/* 主题右下角浮动按钮（返回顶部 / 外观设置 / 目录）整体上抬，避免与播放条重叠 */
+html.hf-player-active :where(.topButton, .settings > .rightSettingBtn, .tag_toc_body .rightSettingBtn, .tocify-mobile-panel > .rightSettingBtn) {
+  margin-bottom: var(--hf-player-space);
+}
+
+/* PHP 输出的原始容器只作为数据源，不参与渲染 */
+.fp_aplayer.player-global,
+.fp_aplayer .fpPlayer-tip-loading {
+  display: none !important;
+}
+
+/* 顶部导航里的播放列表开关：无曲目时禁用观感 */
+#global_player_toggle {
+  cursor: pointer;
+}
+
+#global_player_toggle.is-disabled {
+  color: var(--hf-text-disabled);
+  pointer-events: none;
+}
+
+/* ---------- 1. 容器 ---------- */
+
+.hf-player {
+  position: fixed;
+  bottom: var(--hf-player-bottom);
+  left: max(var(--hf-player-gap), env(safe-area-inset-left, 0px), calc((100% - 1160px) / 2));
+  right: max(var(--hf-player-gap), env(safe-area-inset-right, 0px), calc((100% - 1160px) / 2));
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  /* 容器本体不拦截点击，只有条与面板接收事件 */
+  pointer-events: none;
+  font-size: var(--hf-fs-body);
+  line-height: var(--hf-lh-body);
+  color: var(--hf-text);
+}
+
+.hf-player > * {
+  pointer-events: auto;
+}
+
+.hf-player[hidden] {
+  display: none;
+}
+
+/* 搜索、登录或阅读模式铺满屏幕时，播放器继续播放，交互让给当前弹层。 */
+body:has(.modal.in, .modal.show, .modal:target, #morphing-content.is-open) .hf-player {
+  display: none;
+}
+
+/* ---------- 2. 常驻播放条 ---------- */
+
+.hf-player__bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: var(--hf-player-h);
+  padding: 0 16px;
+  border: var(--hf-border-thin) solid var(--hf-surface-stroke);
+  border-radius: var(--hf-radius-overlay);
+  box-shadow: var(--hf-acrylic-rim, inset 0 0 transparent), var(--hf-shadow-flyout);
+  /* 背景与模糊由 .hf-acrylic 提供 */
+}
+
+.hf-player[data-state='mini'] .hf-player__bar {
+  display: none;
+}
+
+/* 封面 */
+.hf-player__cover-btn {
+  position: relative;
+  flex: none;
+  width: var(--hf-player-cover);
+  height: var(--hf-player-cover);
+  padding: 0;
+  overflow: hidden;
+  border: var(--hf-border-thin) solid var(--hf-control-stroke);
+  border-radius: var(--hf-radius-control);
+  background-color: var(--hf-subtle-secondary);
+  color: var(--hf-text-tertiary);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hf-player__cover-btn:focus-visible {
+  outline: var(--hf-border-focus) solid var(--hf-focus-outer);
+  outline-offset: 1px;
+}
+
+.hf-player__cover {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.hf-player__cover-btn .hf-player__cover-ph {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--hf-fs-body-large);
+}
+
+.hf-player__cover-btn.has-cover .hf-player__cover-ph {
+  display: none;
+}
+
+/* 标题 / 艺术家 */
+.hf-player__meta {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  flex: 1 1 180px;
+  gap: 2px;
+}
+
+.hf-player__title,
+.hf-player__artist {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.hf-player__title {
+  font-size: var(--hf-fs-body);
+  font-weight: var(--hf-fw-strong);
+  line-height: var(--hf-lh-body);
+}
+
+.hf-player__artist {
+  font-size: var(--hf-fs-caption);
+  line-height: var(--hf-lh-caption);
+  color: var(--hf-text-secondary);
+}
+
+.hf-player__artist:empty::before {
+  content: '\00a0';
+}
+
+/* 控制区 */
+.hf-player__controls,
+.hf-player__extra {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+.hf-player .hf-btn--icon {
+  width: var(--hf-control-height);
+  height: var(--hf-control-height);
+  min-height: 0;
+  padding: 0;
+  font-size: var(--hf-fs-body-large);
+}
+
+/* 主播放键：accent 圆形。
+   controls.css 里 .hf-btn--icon 后置于 .hf-btn--accent，会把底色改回 transparent，
+   这里用 .hf-player 后代选择器提权，恢复 AccentButtonStyle 的三态。 */
+.hf-player .hf-btn--accent {
+  background-color: var(--hf-accent);
+  background-image: none;
+  border-color: var(--hf-card-stroke);
+  border-top-color: var(--hf-control-stroke);
+  color: var(--hf-text-on-accent);
+}
+
+.hf-player .hf-btn--accent:hover {
+  background-color: var(--hf-accent-secondary);
+  border-color: var(--hf-card-stroke);
+  color: var(--hf-text-on-accent);
+}
+
+.hf-player .hf-btn--accent:active {
+  background-color: var(--hf-accent-tertiary);
+  border-color: transparent;
+  color: var(--hf-text-on-accent);
+}
+
+.hf-player__play.hf-btn--accent {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  font-size: var(--hf-fs-body-large);
+}
+
+.hf-player__play .hf-icon {
+  width: 18px;
+  height: 18px;
+}
+
+/* 循环模式：三态徽标（单曲循环时显示 1） */
+.hf-player__mode {
+  position: relative;
+}
+
+.hf-player__mode-badge {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  min-width: 12px;
+  padding: 0 2px;
+  border-radius: var(--hf-radius-control);
+  background-color: var(--hf-accent);
+  color: var(--hf-text-on-accent);
+  font-size: 9px;
+  line-height: 12px;
+  font-weight: var(--hf-fw-strong);
+  text-align: center;
+  pointer-events: none;
+}
+
+.hf-player__mode-badge[hidden] {
+  display: none;
+}
+
+.hf-player__mode.is-alt {
+  color: var(--hf-accent-text);
+}
+
+/* 时间 + 进度 */
+.hf-player__time {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 2 1 240px;
+  min-width: 96px;
+}
+
+.hf-player__cur,
+.hf-player__dur {
+  flex: none;
+  min-width: 34px;
+  font-size: var(--hf-fs-caption);
+  line-height: var(--hf-lh-caption);
+  color: var(--hf-text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.hf-player__dur {
+  text-align: right;
+}
+
+.hf-player__seek {
+  flex: 1 1 auto;
+  min-width: 48px;
+}
+
+/* 音量 */
+.hf-player__vol-wrap {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+.hf-player__vol {
+  width: 76px;
+}
+
+/* 载入 / 错误状态 */
+.hf-player__spin {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: var(--hf-border-focus) solid var(--hf-subtle-secondary);
+  border-top-color: var(--hf-accent);
+  border-radius: 50%;
+  animation: hf-player-spin 0.9s linear infinite;
+}
+
+.hf-player__spin[hidden] {
+  display: none;
+}
+
+@keyframes hf-player-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* 继续播放（自动播放被浏览器拦截时的可见入口） */
+.hf-player__resume {
+  flex: none;
+  gap: 6px;
+  font-size: var(--hf-fs-caption);
+}
+
+.hf-player__resume[hidden] {
+  display: none;
+}
+
+/* ---------- 3. 收起态：小圆封面 ---------- */
+
+.hf-player__mini {
+  position: fixed;
+  left: max(var(--hf-player-gap), env(safe-area-inset-left, 0px));
+  bottom: var(--hf-player-bottom);
+  display: none;
+  width: var(--hf-player-mini);
+  height: var(--hf-player-mini);
+}
+
+.hf-player[data-state='mini'] .hf-player__mini {
+  display: block;
+}
+
+.hf-player__mini-cover {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: var(--hf-border-thin) solid var(--hf-surface-stroke);
+  border-radius: 50%;
+  background-color: var(--hf-acrylic-strong);
+  background-image: var(--hf-acrylic-sheen);
+  -webkit-backdrop-filter: var(--hf-acrylic-filter);
+  backdrop-filter: var(--hf-acrylic-filter);
+  box-shadow: var(--hf-shadow-flyout);
+  color: var(--hf-text-tertiary);
+  cursor: pointer;
+  transition: transform var(--hf-duration-normal) var(--hf-easing-decelerate);
+}
+
+.hf-player__mini-cover:hover {
+  transform: scale(1.04);
+}
+
+.hf-player__mini-cover:focus-visible {
+  outline: var(--hf-border-focus) solid var(--hf-focus-outer);
+  outline-offset: 2px;
+}
+
+.hf-player__mini-cover .hf-player__cover-ph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  font-size: var(--hf-fs-subtitle);
+}
+
+.hf-player__mini-cover.has-cover .hf-player__cover-ph {
+  display: none;
+}
+
+.hf-player .hf-player__mini-toggle {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 24px;
+  min-width: 24px;
+  height: 24px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  font-size: var(--hf-fs-caption);
+}
+
+.hf-player__mini-toggle .hf-icon {
+  width: 12px;
+  height: 12px;
+}
+
+/* ---------- 4. 展开面板 ---------- */
+
+.hf-player__panel {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + var(--hf-player-gap));
+  width: min(680px, 100%);
+  max-height: min(70vh, 520px);
+  max-height: min(70dvh, 520px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: var(--hf-border-thin) solid var(--hf-surface-stroke);
+  border-radius: var(--hf-radius-overlay);
+  box-shadow: var(--hf-shadow-flyout);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(8px);
+  transition:
+    opacity var(--hf-duration-normal) var(--hf-easing-standard),
+    transform var(--hf-duration-normal) var(--hf-easing-decelerate),
+    visibility 0s linear var(--hf-duration-normal);
+}
+
+.hf-player__panel.is-open {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+  transition-delay: 0s;
+}
+
+.hf-player__panel-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  padding: 8px 8px 0 12px;
+  border-bottom: var(--hf-border-thin) solid var(--hf-divider);
+}
+
+.hf-player__tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.hf-player__tab {
+  position: relative;
+  padding: 6px 10px 8px;
+  border: 0;
+  border-radius: var(--hf-radius-control) var(--hf-radius-control) 0 0;
+  background: transparent;
+  color: var(--hf-text-secondary);
+  font-size: var(--hf-fs-body);
+  line-height: var(--hf-lh-body);
+  cursor: pointer;
+}
+
+.hf-player__tab:hover {
+  background-color: var(--hf-subtle-secondary);
+  color: var(--hf-text);
+}
+
+.hf-player__tab:focus-visible {
+  outline: var(--hf-border-focus) solid var(--hf-focus-outer);
+  outline-offset: -2px;
+}
+
+.hf-player__tab[aria-selected='true'] {
+  color: var(--hf-text);
+  font-weight: var(--hf-fw-strong);
+}
+
+.hf-player__tab[aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 0;
+  height: 2px;
+  border-radius: 1px;
+  background-color: var(--hf-accent);
+}
+
+.hf-player__count {
+  flex: none;
+  font-size: var(--hf-fs-caption);
+  color: var(--hf-text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.hf-player__pane {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.hf-player__pane[hidden] {
+  display: none;
+}
+
+/* 列表 */
+.hf-player__list {
+  position: relative; /* 成为行 offsetParent，滚动定位不用额外测量 */
+  height: var(--hf-player-list-h);
+  max-height: 52vh;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  scrollbar-width: thin;
+}
+
+.hf-player__row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 20px;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--hf-radius-control);
+  background: transparent;
+  color: var(--hf-text);
+  font-size: var(--hf-fs-body);
+  line-height: var(--hf-lh-body);
+  text-align: left;
+  cursor: pointer;
+}
+
+.hf-player__row:hover {
+  background-color: var(--hf-subtle-secondary);
+}
+
+.hf-player__row:active {
+  background-color: var(--hf-subtle-tertiary);
+}
+
+.hf-player__row:focus-visible {
+  outline: var(--hf-border-focus) solid var(--hf-focus-outer);
+  outline-offset: -2px;
+}
+
+.hf-player__row-i {
+  font-size: var(--hf-fs-caption);
+  color: var(--hf-text-tertiary);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.hf-player__row-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.hf-player__row-name,
+.hf-player__row-artist {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.hf-player__row-artist {
+  font-size: var(--hf-fs-caption);
+  line-height: var(--hf-lh-caption);
+  color: var(--hf-text-secondary);
+}
+
+.hf-player__row-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--hf-accent-text);
+  font-size: var(--hf-fs-body);
+}
+
+.hf-player__row.is-active .hf-player__row-name {
+  color: var(--hf-accent-text);
+  font-weight: var(--hf-fw-strong);
+}
+
+.hf-player__row.is-failed {
+  color: var(--hf-text-disabled);
+}
+
+.hf-player__row.is-failed .hf-player__row-state {
+  color: var(--hf-critical);
+}
+
+.hf-player__more {
+  padding: 8px;
+  text-align: center;
+  font-size: var(--hf-fs-caption);
+  color: var(--hf-text-tertiary);
+}
+
+/* 歌词 */
+.hf-player__lrc {
+  position: relative; /* 成为歌词行 offsetParent */
+  height: var(--hf-player-list-h);
+  max-height: 52vh;
+  padding: 12px 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scroll-behavior: smooth;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, var(--hf-bg-base) 12%, var(--hf-bg-base) 88%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, var(--hf-bg-base) 12%, var(--hf-bg-base) 88%, transparent);
+}
+
+.hf-player__lrc-line {
+  display: block;
+  width: 100%;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: var(--hf-radius-control);
+  background: transparent;
+  color: var(--hf-text-tertiary);
+  font-size: var(--hf-fs-body);
+  line-height: var(--hf-lh-body);
+  text-align: center;
+  cursor: pointer;
+  transition: color var(--hf-duration-fast) var(--hf-easing-standard);
+}
+
+.hf-player__lrc-line:hover {
+  background-color: var(--hf-subtle-tertiary);
+  color: var(--hf-text-secondary);
+}
+
+.hf-player__lrc-line:focus-visible {
+  outline: var(--hf-border-focus) solid var(--hf-focus-outer);
+  outline-offset: -2px;
+}
+
+.hf-player__lrc-line.is-active {
+  color: var(--hf-text);
+  font-weight: var(--hf-fw-strong);
+}
+
+.hf-player__empty {
+  padding: 24px 16px;
+  text-align: center;
+  font-size: var(--hf-fs-body);
+  color: var(--hf-text-tertiary);
+}
+
+/* ---------- 5. 提示条（失败降级 / 加入成功） ---------- */
+
+.hf-player__toast {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + var(--hf-player-gap));
+  max-width: min(420px, calc(100vw - 32px));
+  padding: var(--hf-tooltip-padding);
+  border: var(--hf-border-thin) solid var(--hf-surface-stroke);
+  border-radius: var(--hf-radius-overlay);
+  background-color: var(--hf-flyout-fill);
+  box-shadow: var(--hf-shadow-flyout);
+  color: var(--hf-text);
+  font-size: var(--hf-fs-caption);
+  line-height: var(--hf-lh-caption);
+  transform: translate(-50%, 6px);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--hf-duration-normal) var(--hf-easing-standard),
+    transform var(--hf-duration-normal) var(--hf-easing-decelerate),
+    visibility 0s linear var(--hf-duration-normal);
+}
+
+.hf-player__toast.is-open {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+  transition-delay: 0s;
+}
+
+.hf-player__toast.is-bad {
+  border-color: var(--hf-critical);
+}
+
+/* ---------- 6. 文内 [hplayer]：加入全局列表卡片 ---------- */
+
+.hf-player-content {
+  margin: 16px 0;
+  padding: 12px 14px;
+}
+
+.hf-player-content__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.hf-player-content__icon {
+  flex: none;
+  font-size: var(--hf-fs-body-large);
+  color: var(--hf-accent-text);
+}
+
+.hf-player-content__title {
+  font-weight: var(--hf-fw-strong);
+}
+
+.hf-player-content__count {
+  font-size: var(--hf-fs-caption);
+  color: var(--hf-text-tertiary);
+}
+
+.hf-player-content__acts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.hf-player-content__acts .hf-btn {
+  gap: 6px;
+  font-size: var(--hf-fs-caption);
+}
+
+.hf-player-content__list {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hf-player-content__list[hidden] {
+  display: none;
+}
+
+.hf-player-content__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  border-top: var(--hf-border-thin) solid var(--hf-divider);
+}
+
+.hf-player-content__name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--hf-fs-body);
+}
+
+.hf-player-content__name small {
+  margin-left: 6px;
+  font-size: var(--hf-fs-caption);
+  color: var(--hf-text-secondary);
+}
+
+.hf-player-content__row .hf-btn {
+  min-height: 26px;
+  padding: 2px 8px 3px;
+  font-size: var(--hf-fs-caption);
+}
+
+/* ---------- 7. 响应式：移动端迷你条 ---------- */
+
+@media (max-width: 900px) {
+  .hf-player__vol-wrap {
+    display: none;
+  }
+
+  .hf-player__meta {
+    flex-basis: 120px;
+  }
+}
+
+@media (max-width: 768px) {
+  html.hf-player-active {
+    --hf-player-h: 56px;
+    --hf-player-cover: 36px;
+    --hf-player-gap: 8px;
+    --hf-player-list-h: 220px;
+  }
+
+  .hf-player__bar {
+    gap: 8px;
+    padding-inline: 8px;
+  }
+
+  .hf-player__cur,
+  .hf-player__dur,
+  .hf-player__mode,
+  .hf-player__prev {
+    display: none;
+  }
+
+  .hf-player__meta {
+    flex: 1 1 auto;
+  }
+
+  /* 进度条贴到迷你条顶边，仍可点击/键盘操作 */
+  .hf-player__time {
+    position: absolute;
+    top: -9px;
+    left: 0;
+    right: 0;
+    flex: none;
+    min-width: 0;
+    height: 18px;
+  }
+
+  .hf-player__seek {
+    height: 18px;
+  }
+
+  .hf-player__seek::-webkit-slider-thumb {
+    width: 12px;
+    height: 12px;
+    margin-top: -4px;
+    background-size: 8px 8px;
+  }
+
+  .hf-player__seek:hover::-webkit-slider-thumb {
+    background-size: 10px 10px;
+  }
+
+  .hf-player__seek::-moz-range-thumb {
+    width: 12px;
+    height: 12px;
+    background-size: 8px 8px;
+  }
+
+  .hf-player__panel {
+    left: 0;
+    width: auto;
+    max-height: 62vh;
+    max-height: 62dvh;
+  }
+
+  .hf-player__resume {
+    padding: 2px 8px 3px;
+    min-height: 26px;
+  }
+}
+
+/* 收起态小圆上的播放键：24px 是鼠标尺寸，手指需要更大热区。
+   断点跟主题的触屏断点 991 对齐，否则平板宽度下仍是 24px。 */
+@media (max-width: 991px) {
+  .hf-player .hf-player__mini-toggle {
+    width: 32px;
+    min-width: 32px;
+    height: 32px;
+  }
+
+  .hf-player__mini-toggle .hf-icon {
+    width: 14px;
+    height: 14px;
+  }
+}
+
+/* ---------- 8. 减动效降级 ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .hf-player__panel {
+    transform: none;
+  }
+
+  /* 保留水平居中，只去掉位移动画 */
+  .hf-player__toast,
+  .hf-player__toast.is-open {
+    transform: translateX(-50%);
+  }
+
+  .hf-player__mini-cover:hover {
+    transform: none;
+  }
+
+  .hf-player__spin {
+    animation: none;
+  }
+
+  .hf-player__lrc {
+    scroll-behavior: auto;
+  }
+}
