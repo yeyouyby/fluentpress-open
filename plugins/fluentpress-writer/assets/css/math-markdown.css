@@ -1,0 +1,30 @@
+.hfc-math-markdown {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+
+.hfc-math-markdown .hfc-math-markdown__formula[data-hfc-display='1'] {
+    display: block;
+    max-width: 100%;
+    margin: .9em 0;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    text-align: center;
+}
+
+.hfc-math-markdown .hfc-math-markdown__formula .katex-display {
+    margin: .3em 0;
+}
+
+.hfc-math-markdown :is(pre, table) {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.hfc-math-markdown table { display: block; }
+
+.hfc-math-markdown table :is(th, td) {
+    padding: .4em .65em;
+    border: 1px solid var(--hf-divider, #bac4d3);
+}

@@ -1,0 +1,10 @@
+/dist/
+/.cache/
+node_modules
+*.zip
+.env*
+*.log
+*.sql
+wp-config.php
+wp-content/
+.DS_Store
