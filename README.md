@@ -1,13 +1,13 @@
 # FluentPress
 
-原版 WordPress 主题 **FluentPress 1.12.0** 与配套插件 **FluentPress Core 1.9.0**。基于原版 1.10.0 和 Core 1.7.0，保留其界面、配置键、模板和功能模块，增加可配置的本地媒体目录，整合增强版 Markdown 写作台。
+原版 WordPress 主题 **FluentPress 1.12.1** 与配套插件 **FluentPress Core 1.10.0**。基于原版 1.10.0 和 Core 1.7.0，保留其界面、配置键、模板和功能模块，增加可配置的本地媒体目录，整合增强版 Markdown 写作台。
 
 在仓库的 **Releases → 最新版本 → Assets** 下载以下两个安装包。GitHub 自动生成的 Source code 包含整个工程。旧的 1.0.0 为独立简化版，当前主分支和发行包使用原版目录。
 
 | 安装包 | WordPress 后台入口 |
 | --- | --- |
-| `fluentpress-1.12.0.zip` | 外观 → 主题 → 添加新主题 → 上传主题 |
-| `fluentpress-core-1.9.0.zip` | 插件 → 安装插件 → 上传插件 |
+| `fluentpress-1.12.1.zip` | 外观 → 主题 → 添加新主题 → 上传主题 |
+| `fluentpress-core-1.10.0.zip` | 插件 → 安装插件 → 上传插件 |
 
 [安装、升级与回退](docs/INSTALL.md) · [第三方组件与外部服务](THIRD_PARTY.md) · [手机截图](docs/mobile.png)
 
@@ -52,7 +52,13 @@
 
 进入 **文章 → FluentPress 写作** 新建文章。在 Gutenberg 中可搜索 **Markdown 与 LaTeX**。两个入口共用排版工具，区块模式由 WordPress 负责保存整篇文章。
 
-![可视化写作台中的表格、行内公式和独立公式](docs/writer.png)
+![浅色专注模式中的表格和公式](docs/writer.png)
+
+[深色模式](docs/writer-dark.png) · [手机写作台](docs/writer-mobile.png)
+
+- **可视化、源码与预览** 可随时切换。预览直接排版当前内容，无需先保存。宽屏源码视图会随滚动同步右侧预览，窄屏使用顶部的预览按钮。
+- 独立写作台右上角的外观按钮可依次切换跟随系统、浅色、深色。浏览器只记住外观偏好。专注模式会收起后台菜单，按 `Esc` 或点击退出按钮恢复。如果打开了公式等面板，先按一次 `Esc` 关闭面板。
+- 工具栏按编辑操作分组。鼠标悬停可查看名称，窄屏可左右滑动。底部统计 Markdown 非空白字符，按每分钟 400 个字符估计阅读时间。源码模式显示当前行列。
 
 | 操作 | 用法 |
 | --- | --- |
@@ -65,7 +71,7 @@
 | 数学 | 输入 `$E=mc^2$` 或以单独一行的 `$$` 包围多行公式。点击可视化公式即可修改和预览 |
 | 版本与导出 | `Ctrl + Z` 撤销，`Ctrl + Shift + Z` 重做。独立写作台按 `Ctrl + S` 保存。“导出 .md”下载当前正文或当前区块 |
 
-macOS 可用 `⌘` 代替 `Ctrl`。移动端可横向滚动排版工具栏。独立写作台沿用 WordPress 的发布权限、文章锁和修订机制。如果另一窗口已保存新版本，先导出当前 Markdown，再重新打开并合并内容。
+macOS 可用 `⌘` 代替 `Ctrl`。独立写作台沿用 WordPress 的发布权限、文章锁和修订机制。如果另一窗口已保存新版本，先导出当前 Markdown，再重新打开并合并内容。
 
 ## 迁移与数据
 
@@ -80,7 +86,8 @@ macOS 可用 `⌘` 代替 `Ctrl`。移动端可横向滚动排版工具栏。独
 ```sh
 npm install
 npm test
-php tests/parser.php\nphp tests/media.php
+php tests/parser.php
+php tests/media.php
 php tests/quotes.php
 php tests/provider-choices.php
 php tests/account-providers.php

@@ -1,7 +1,7 @@
-FluentPress 1.12.0
+FluentPress 1.12.1
 
 将本 ZIP 上传至 WordPress 后台「外观 → 主题 → 安装主题」，启用后打开「外观 → 主题设置」。
-建议同时安装 FluentPress Core。安装包不包含数据库、媒体库、站点配置或密钥。
+建议同时安装 FluentPress Core 1.10.0。新版写作台可在「文章 → FluentPress 写作」中打开。安装包不包含数据库、媒体库、站点配置或密钥。
 
 站点标识
 在 WordPress「设置 → 常规」中设置站点标题、副标题和站点图标。

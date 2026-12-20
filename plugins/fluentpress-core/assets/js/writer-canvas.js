@@ -7,6 +7,59 @@
   const blockWithInlineContent = /^(P|H[1-6]|DIV)$/;
   const maxHistory = 40;
 
+  // Inline strokes inherit the system foreground and work offline in block iframes.
+  const strokes = {
+    pen: 'M4 17 16 5a2.8 2.8 0 0 1 4 4L8 21H3zM14 7l4 4M4 10V4m-3 3h6M16 19h5',
+    list: 'M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5',
+    plus: 'M12 4v16M4 12h16',
+    save: 'M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM8 3v6h8V3M7 21v-7h10v7',
+    send: 'm3 4 18 8-18 8 3-8zM6 12h8',
+    focus: 'M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6',
+    shrink: 'M10 4v6H4m16 0h-6V4M4 14h6v6m4 0v-6h6',
+    system: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 3v18m3-17v16m3-14v12',
+    light: 'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5',
+    dark: 'M20.9 14A9 9 0 0 1 10 3.1 9 9 0 1 0 20.9 14Z',
+    visual: 'm4 16 12-12a2.8 2.8 0 0 1 4 4L8 20l-5 1zM14 6l4 4',
+    source: 'm7 6-6 6 6 6m10-12 6 6-6 6M14 4l-4 16',
+    preview: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z',
+    command: 'M9 9V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3z',
+    outline: 'M4 4v14m0-12h15M4 12h6m3 0h8M4 18h6m3 0h5',
+    search: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6',
+    download: 'M12 3v12m-5-5 5 5 5-5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3',
+    undo: 'M9 5 3 11l6 6M4 11h10q7 0 7 8',
+    redo: 'm15 5 6 6-6 6m5-6H10q-7 0-7 8',
+    paragraph: 'M19 4h-9a5 5 0 0 0 0 10h1M11 4v16M16 4v16',
+    h2: 'M3 5v14M12 5v14m-9-7h9m4 1a2.5 2.5 0 1 1 5 0c0 2-5 3.7-5 6h5',
+    h3: 'M3 5v14M12 5v14m-9-7h9m4-1h5l-3 3.5a2.4 2.4 0 1 1-2 4',
+    bold: 'M7 4v16h7a4 4 0 0 0 0-8H7h6a4 4 0 0 0 0-8z',
+    italic: 'M11 4h8M5 20h8M15 4 9 20',
+    strike: 'M17 7c-1-4-10-4-10 .6 0 2.3 2 3.4 5 4.4 3 1 5 2 5 4 0 5-9 5-11 1M3 12h18',
+    ordered: 'M10 6h11M10 12h11M10 18h11M3 5l2-1v5m-2 6c1-2 4-2 3 .5L3 19h4',
+    quote: 'M9 5C5 7 3 10 3 15v3h7v-7H5m15-6c-4 2-6 5-6 10v3h7v-7h-5',
+    link: 'M9 14 15 8m-4-1 2-2a4.25 4.25 0 0 1 6 6l-2 2m-4 4-2 2a4.25 4.25 0 0 1-6-6l2-2',
+    media: 'M5 4h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V6q0-2 2-2ZM3 17l5-5 4 4 3-3 6 6M17 9a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0Z',
+    table: 'M5 4h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V6q0-2 2-2ZM3 9h18M3 14.5h18M10 9v11',
+    line: 'M2 12h20M7 6h10M7 18h10',
+    math: 'M19 7V4H5l8 8-8 8h14v-3',
+  };
+  function icon(doc, name) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = doc.createElementNS(ns, 'svg');
+    const path = doc.createElementNS(ns, 'path');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    svg.setAttribute('class', 'hfc-writer-icon');
+    path.setAttribute('d', strokes[name]);
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', 'currentColor');
+    path.setAttribute('stroke-width', name === 'bold' ? '2.9' : '1.75');
+    path.setAttribute('stroke-linecap', 'round');
+    path.setAttribute('stroke-linejoin', 'round');
+    svg.append(path);
+    return svg;
+  }
+
   function mount(host, options) {
     const doc = host.ownerDocument;
     const surface = doc.defaultView;
@@ -32,10 +85,24 @@
     const modeBar = element('div', 'modes');
     modeBar.setAttribute('role', 'group');
     modeBar.setAttribute('aria-label', '编辑模式');
-    const visual = button('可视化', () => showMode('visual'), modeBar);
-    const markdown = button('Markdown 源码', () => showMode('source'), modeBar);
-    const quick = button('命令', commands, modeBar);
-    quick.title = '快捷命令（Ctrl / ⌘ + /）';
+    const tabs = element('div', 'tabs');
+    const utilities = element('div', 'utilities');
+    modeBar.append(tabs, utilities);
+    function tool(label, glyph, action, group, caption = '', hint = label) {
+      const control = button(label, action, group);
+      control.setAttribute('aria-label', label);
+      control.title = hint;
+      control.replaceChildren(icon(doc, glyph));
+      if (caption) control.append(element('span', 'caption', caption));
+      return control;
+    }
+    const visual = tool('可视化', 'visual', () => showMode('visual'), tabs, '可视化');
+    const markdown = tool('Markdown 源码', 'source', () => showMode('source'), tabs, '源码');
+    const read = tool('预览', 'preview', () => showMode('preview'), tabs, '预览', '预览当前正文，无需保存');
+    const quick = tool('命令', 'command', commands, utilities, '命令', '快捷命令 (Ctrl + /)');
+    if (codec?.available) tool('大纲', 'outline', showOutline, utilities, '大纲');
+    tool('查找替换', 'search', findReplace, utilities, '查找替换', '查找替换 (Ctrl + Shift + H)');
+    tool('导出 .md', 'download', exportFile, utilities, '导出 .md');
     const toolbar = element('div', 'bar');
     toolbar.setAttribute('role', 'toolbar');
     toolbar.setAttribute('aria-label', '正文排版');
@@ -56,49 +123,69 @@
     const sourcePreview = element('div', 'preview');
     sourcePreview.setAttribute('role', 'region');
     sourcePreview.setAttribute('aria-label', 'Markdown 排版预览');
+    sourcePreview.tabIndex = 0;
     sourceView.append(sourceField, sourcePreview);
     paper.append(body);
-    root.append(modeBar, toolbar, panel, paper, sourceView);
+    root.append(modeBar, toolbar, panel);
+    if (options.titleField) root.append(options.titleField);
+    root.append(paper, sourceView);
     host.append(root);
+    const block = host.closest('.fpw-block');
+    if (block) {
+      const scheme = surface.matchMedia('(prefers-color-scheme: dark)');
+      const updateScheme = () => block.classList.toggle('hfc-writer--dark', scheme.matches);
+      scheme.addEventListener('change', updateScheme, {signal: lifetime.signal});
+      updateScheme();
+    }
 
     let source = String(options.source || '');
     let mode;
+    // Leave the editable DOM and its Range intact for a round trip through preview.
+    let returnToBody = false;
     let bookmark = null;
     let lastTyping = 0;
     let applyingTool = false;
     const undo = [];
     const redo = [];
-    const groups = Array.from({ length: 4 }, () => toolbar.appendChild(element('div', 'tool-group')));
-    const back = button('撤销', () => restoreHistory(undo, redo), groups[0]);
-    const forward = button('重做', () => restoreHistory(redo, undo), groups[0]);
+    const groups = Array.from({ length: 5 }, () => toolbar.appendChild(element('div', 'tool-group')));
+    const back = tool('撤销', 'undo', () => restoreHistory(undo, redo), groups[0], '', '撤销 (Ctrl + Z)');
+    const forward = tool('重做', 'redo', () => restoreHistory(redo, undo), groups[0], '', '重做 (Ctrl + Shift + Z)');
     const formats = [
-      ['段落', 'formatBlock', 'p'], ['标题 2', 'formatBlock', 'h2'], ['标题 3', 'formatBlock', 'h3'],
-      ['加粗', 'bold'], ['斜体', 'italic'], ['删除线', 'strikeThrough'],
-      ['无序列表', 'insertUnorderedList'], ['有序列表', 'insertOrderedList'],
-      ['引用', 'formatBlock', 'blockquote'], ['代码块', 'formatBlock', 'pre'],
+      ['段落', 'paragraph', 'formatBlock', 'p'], ['标题 2', 'h2', 'formatBlock', 'h2'], ['标题 3', 'h3', 'formatBlock', 'h3'],
+      ['加粗', 'bold', 'bold'], ['斜体', 'italic', 'italic'], ['删除线', 'strike', 'strikeThrough'],
+      ['无序列表', 'list', 'insertUnorderedList'], ['有序列表', 'ordered', 'insertOrderedList'],
+      ['引用', 'quote', 'formatBlock', 'blockquote'], ['代码块', 'source', 'formatBlock', 'pre'],
     ];
     const toggles = new Map();
-    formats.forEach(([label, command, value], index) => {
-      const format = button(label, () => runFormat(command, value), groups[index < 3 ? 1 : 2]);
-      if (index > 2 && command !== 'formatBlock') {
-        format.setAttribute('aria-pressed', 'false');
-        toggles.set(command, format);
-      }
+    formats.forEach(([label, glyph, command, value], index) => {
+      const hint = {bold: '加粗 (Ctrl + B)', italic: '斜体 (Ctrl + I)'}[command];
+      const format = tool(label, glyph, () => runFormat(command, value), groups[index < 3 ? 1 : index < 6 ? 2 : 3], '', hint);
+      format.setAttribute('aria-pressed', 'false');
+      toggles.set(format, () => command === 'formatBlock' ? doc.queryCommandValue(command) === value : doc.queryCommandState(command));
     });
-    button('链接', () => openLink(), groups[3]);
-    if (typeof window.wp?.media === 'function') button('媒体库', chooseImage, groups[3]);
-    button('表格', tableTools, groups[3]).title = '插入表格，或将光标放在单元格内增删行列';
-    button('分隔线', () => addBlock(element('hr')), groups[3]);
-    button('插入公式', () => openFormula(), groups[3]).classList.add(parts('tool--primary'));
-
-    if (codec?.available) button('大纲', showOutline, modeBar);
-    button('查找替换', findReplace, modeBar);
-    button('导出 .md', exportFile, modeBar);
+    tool('链接', 'link', openLink, groups[4], '', '链接 (Ctrl + K)');
+    if (typeof window.wp?.media === 'function') tool('媒体库', 'media', chooseImage, groups[4]);
+    tool('表格', 'table', tableTools, groups[4], '', '插入表格，或将光标放在单元格内增删行列');
+    tool('分隔线', 'line', () => addBlock(element('hr')), groups[4]);
+    tool('插入公式', 'math', () => openFormula(), groups[4], '公式', '插入 LaTeX 公式');
+    const stats = element('div', 'stats');
     const count = element('span', 'count');
-    modeBar.append(count);
+    const position = element('span', 'position');
+    stats.append(count, position);
+    root.append(stats);
+
+    function updatePosition() {
+      if (mode !== 'source') return;
+      const start = sourceField.value.slice(0, sourceField.selectionStart);
+      position.textContent = '行 ' + start.split('\n').length + '，列 ' + (start.length - start.lastIndexOf('\n'));
+    }
 
     function syncHistoryButtons() {
-      count.textContent = (source.match(/\S/gu) || []).length.toLocaleString() + ' 个非空白字符';
+      const length = (source.match(/\S/gu) || []).length;
+      count.textContent = length.toLocaleString() + ' 字符';
+      count.title = 'Markdown 源码的非空白字符数';
+      if (mode === 'source') updatePosition();
+      else position.textContent = length ? '预计阅读 ' + Math.ceil(length / 400) + ' 分钟' : '';
       back.disabled = undo.length === 0;
       forward.disabled = redo.length === 0;
     }
@@ -120,20 +207,28 @@
       closePanel(false);
       lastTyping = 0;
       mode = next;
-      const visualMode = mode === 'visual';
-      quick.hidden = paper.hidden = toolbar.hidden = !visualMode;
-      sourceView.hidden = visualMode;
-      visual.setAttribute('aria-pressed', String(visualMode));
-      markdown.setAttribute('aria-pressed', String(!visualMode));
-      if (visualMode) {
-        paint(body, source, true);
-        if (focus) setCaret(endRange());
+      root.dataset.mode = mode;
+      quick.hidden = paper.hidden = toolbar.hidden = mode !== 'visual';
+      sourceView.hidden = mode === 'visual';
+      sourceField.hidden = mode !== 'source';
+      visual.setAttribute('aria-pressed', String(mode === 'visual'));
+      markdown.setAttribute('aria-pressed', String(mode === 'source'));
+      read.setAttribute('aria-pressed', String(mode === 'preview'));
+      if (options.titleField) options.titleField.readOnly = mode === 'preview';
+      if (mode === 'visual') {
+        if (!returnToBody) {
+          bookmark = null;
+          paint(body, source, true);
+        }
+        if (focus) setCaret(activeRange());
       } else {
-        sourceField.value = source;
+        if (sourceField.value !== source) sourceField.value = source;
         paint(sourcePreview, source, false);
-        if (focus) sourceField.focus();
+        sourcePreview.scrollTop = 0;
+        if (mode === 'source') syncPreview();
+        if (focus) (mode === 'preview' ? sourcePreview : sourceField).focus({preventScroll: true});
       }
-      bookmark = null;
+      returnToBody = mode === 'visual' || (mode === 'preview' && returnToBody);
       syncHistoryButtons();
     }
 
@@ -147,7 +242,10 @@
       lastTyping = isTyping ? now : 0;
       redo.length = 0;
       source = next;
-      if (mode === 'source') paint(sourcePreview, source, false);
+      if (mode === 'source') {
+        paint(sourcePreview, source, false);
+        syncPreview();
+      }
       syncHistoryButtons();
       options.onChange(source);
     }
@@ -188,8 +286,8 @@
       const range = currentSelection();
       if (!range) return;
       bookmark = range.cloneRange();
-      toggles.forEach((control, command) => {
-        control.setAttribute('aria-pressed', String(doc.queryCommandState(command)));
+      toggles.forEach((isActive, control) => {
+        control.setAttribute('aria-pressed', String(isActive()));
       });
     }
 
@@ -426,11 +524,11 @@
       }
       function filter() {
         const term = query.value.trim();
-        matches = choices.filter(item => item.textContent.includes(term));
+        matches = choices.filter(item => item.getAttribute('aria-label').includes(term));
         list.replaceChildren();
         index = 0;
         matches.forEach((item, i) => {
-          button(item.textContent, () => { index = i; choose(); }, list);
+          button(item.getAttribute('aria-label'), () => { index = i; choose(); }, list);
         });
         if (!matches.length) list.textContent = '没有匹配的命令';
         submit.disabled = !matches.length;
@@ -462,13 +560,13 @@
             sourceField.focus();
             sourceField.setSelectionRange(start, start);
             sourceField.scrollTop = Math.max(0, lines[index] * parseFloat(surface.getComputedStyle(sourceField).lineHeight) - 80);
-          } else {
+          } else if (mode === 'visual') {
             const range = doc.createRange();
             range.selectNodeContents(heading);
             range.collapse(true);
             setCaret(range);
           }
-          heading.scrollIntoView({block: 'center'});
+          if (mode !== 'source') heading.scrollIntoView({block: 'center'});
         }, list);
         entry.style.paddingInlineStart = (.6 + (Number(heading.tagName[1]) - 1) * .85) + 'rem';
       });
@@ -481,7 +579,7 @@
     function findReplace() {
       const selected = mode === 'source'
         ? sourceField.value.substring(sourceField.selectionStart, sourceField.selectionEnd)
-        : activeRange().toString();
+        : mode === 'visual' ? activeRange().toString() : '';
       showMode('source', false);
       const query = element('input');
       query.value = selected.split('\n')[0].slice(0, 250);
@@ -542,6 +640,7 @@
       panel.hidden = true;
       if (restore) {
         if (mode === 'source') sourceField.focus();
+        else if (mode === 'preview') sourcePreview.focus({preventScroll: true});
         else setCaret(avoidAtom(activeRange()));
       }
     }
@@ -740,6 +839,11 @@
       if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
       const key = event.key.toLowerCase();
       if (panel.contains(event.target)) return;
+      if (key === 'h' && event.shiftKey) {
+        event.preventDefault();
+        return findReplace();
+      }
+      if (mode === 'preview') return;
       if (mode === 'visual' && key === '/') {
         event.preventDefault();
         event.stopPropagation();
@@ -760,10 +864,6 @@
         rememberSelection();
         return openLink();
       }
-      if (key === 'h' && event.shiftKey) {
-        event.preventDefault();
-        return findReplace();
-      }
       if (!['z', 'y'].includes(key)) return;
       event.preventDefault();
       if (key === 'y' || event.shiftKey) restoreHistory(redo, undo);
@@ -773,7 +873,15 @@
       if (!panel.hidden) closePanel(false);
       change(sourceField.value, true);
     });
-    visual.disabled = !codec?.available;
+    sourceField.addEventListener('selectionchange', updatePosition);
+    function syncPreview() {
+      if (mode !== 'source') return;
+      const extent = sourceField.scrollHeight - sourceField.clientHeight;
+      sourcePreview.scrollTop = extent > 0 ? (sourcePreview.scrollHeight - sourcePreview.clientHeight) * sourceField.scrollTop / extent : 0;
+    }
+    sourceField.addEventListener('scroll', syncPreview);
+    visual.disabled = read.disabled = !codec?.available;
+    if (!codec?.available) root.classList.add(parts('plain'));
     if (!codec?.available) sourcePreview.hidden = true;
     showMode(codec?.available ? 'visual' : 'source', false);
 
@@ -785,6 +893,7 @@
       getSource: () => source,
       setSource: value => {
         source = String(value || '');
+        returnToBody = mode === 'visual';
         undo.length = redo.length = 0;
         lastTyping = 0;
         closePanel(false);
@@ -796,9 +905,9 @@
         bookmark = null;
         syncHistoryButtons();
       },
-      focus: () => mode === 'visual' ? setCaret(activeRange()) : sourceField.focus(),
+      focus: () => mode === 'visual' ? setCaret(activeRange()) : (mode === 'preview' ? sourcePreview : sourceField).focus(),
     };
   }
 
-  window.HFCWriterCanvas = { mount };
+  window.HFCWriterCanvas = { mount, icon };
 })(window);

@@ -2,7 +2,7 @@
 
 ## 安装原版
 
-1. 在本仓库最新版本的 Releases → Assets 下载 `fluentpress-1.12.0.zip` 和 `fluentpress-core-1.9.0.zip`。下载校验文件后可在同一目录运行 `sha256sum -c SHA256SUMS.txt`。GitHub 自动生成的 Source code 包含整个工程。
+1. 在本仓库最新版本的 Releases → Assets 下载 `fluentpress-1.12.1.zip` 和 `fluentpress-core-1.10.0.zip`。下载校验文件后可在同一目录运行 `sha256sum -c SHA256SUMS.txt`。GitHub 自动生成的 Source code 包含整个工程。
 2. 使用 WordPress 6.3+、PHP 8.0+，启用 ctype、mbstring、JSON、OpenSSL。图片和二维码使用 GD，在线音乐需要 cURL。建议使用仍在维护的版本，写作需要启用 JavaScript 和同源 REST API。
 3. 先备份数据库、主题、插件、上传文件及站点配置。主题目录中自行加入的音乐、头图、封面和歌词也要备份。WordPress 替换主题时可能删除这些文件。
 4. 在“插件 → 安装插件”上传 Core，在“外观 → 主题”上传 FluentPress。两者启用后分别进入“设置 → FluentPress 插件”和“外观 → 主题设置”。服务器缓存、CDN、邮件通道、验证密钥和第三方账号需按本站环境另行配置。
@@ -13,6 +13,10 @@
 原版目录为 `fluentpress` 和 `fluentpress-core`。原有 `hf_options`、`hfc_options`、文章、评论、附件、区块名与写作标记沿用。发布包不含生产站数据库。请在隔离副本测试新版本，尤其是私密评论、内容访问控制和邮件配置。主题升级后请清理页面和 CDN 缓存。
 
 若之前安装了公开版 1.0 的 FluentPress Writer，请先在测试环境停用 Writer，改用 Core，再切换到 FluentPress。两个编辑器使用同一个区块名称和保存接口。公开版 1.0 的外观配置与原版选项不同，需手动设置原版外观。独立写作台只接管带写作标记且内容为单个受管区块的文章。混合区块文章仍由 Gutenberg 编辑。
+
+## 写作台
+
+在“文章 → FluentPress 写作”新建文章，也可在区块编辑器中插入“Markdown 与 LaTeX”。预览按钮使用尚未保存的正文。独立写作台点击专注模式隐藏后台菜单，按 Esc 可退出。外观偏好保存在本机浏览器中。区块按系统外观显示，使用区块编辑器的保存按钮。
 
 ## 主题目录
 

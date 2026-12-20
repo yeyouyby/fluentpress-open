@@ -1,7 +1,7 @@
-FluentPress Core 1.9.0
+FluentPress Core 1.10.0
 
 将本 ZIP 上传至 WordPress 后台「插件 → 安装插件 → 上传插件」，启用后打开「设置 → FluentPress 插件」。
-建议搭配 FluentPress 1.12.0。插件包不包含 SMTP 服务、邮件账号、Turnstile 密钥或站点数据。
+建议搭配 FluentPress 1.12.1。插件包不包含 SMTP 服务、邮件账号、Turnstile 密钥或站点数据。
 
 注册与邮件
 没有配置额外验证的新站沿用 WordPress 的公开注册设置。可在「设置 → 常规」决定是否允许注册。
@@ -22,7 +22,7 @@ FP_CLOUDMAIL_PASSWORD 以及 FP_CLOUDMAIL_ACCOUNT_ID 或 FP_MAIL_DOMAIN。
 数学公式、Markdown 编辑和配套字体使用包内资源。音乐解析和 Turnstile 在使用时访问对应服务。
 第三方库与图标的许可信息保留在相应目录或源文件内。
 
-独立写作与 Gutenberg 共用可视化 Markdown 编辑器，可打开命令面板、编辑表格和公式、查找替换并导出 Markdown。
+独立写作台支持专注模式、浅色、深色与跟随系统。独立写作与 Gutenberg 区块共用可视化、源码和只读预览，可打开命令面板、编辑表格和公式、查找替换并导出 Markdown。
 主题可直接读取 assets/music/ 内音频，不需要在插件中设置 JSON 或外部音乐服务。
 从单独的 FluentPress Writer 迁移时，先停用它，再启用本插件。旧区块名称和文章标记保持不变。
 

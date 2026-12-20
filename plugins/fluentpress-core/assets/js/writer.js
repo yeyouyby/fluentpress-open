@@ -42,31 +42,79 @@
     else link.removeAttribute('href');
   }
 
+  const icon = name => window.HFCWriterCanvas.icon(document, name);
+  function iconOnly(control, symbol, label) {
+    control.title = translate(label);
+    control.setAttribute('aria-label', control.title);
+    control.replaceChildren(icon(symbol));
+  }
   const topbar = element('header', 'topbar');
   const identity = element('div', 'identity');
-  const heading = element('h1', 'heading', '独立写作编辑器');
+  const heading = element('h1', 'heading', 'FluentPress 写作');
+  const mark = element('span', 'mark');
+  mark.append(icon('pen'));
+  heading.prepend(mark);
   const navigation = element('nav', 'navigation');
   navigation.setAttribute('aria-label', translate('文章导航'));
   const postList = element('a', 'post-list', '文章列表');
   const newPost = element('a', 'new-post', '新建文章');
   linkAddress(postList, settings.postListUrl);
+  iconOnly(postList, 'list', '文章列表');
+  iconOnly(newPost, 'plus', '新建文章');
   navigation.append(postList, newPost);
   identity.append(heading, navigation);
 
   const actions = element('div', 'actions');
   const save = button('secondary', '保存草稿');
   const publish = button('primary', '发布文章');
-  actions.append(save, publish);
+  const appearance = button('plain', '');
+  const focus = button('plain', '');
+  const themes = ['system', 'light', 'dark'];
+  const labels = ['跟随系统', '浅色', '深色'];
+  let themeIndex = 0;
+  const prefersDark = window.matchMedia('(prefers-color-scheme: dark)');
+  prefersDark.addEventListener('change', showAppearance);
+  function showAppearance() {
+    const theme = themes[themeIndex];
+    const dark = theme === 'dark' || (theme === 'system' && prefersDark.matches);
+    root.dataset.theme = theme;
+    root.classList.toggle('hfc-writer--dark', dark);
+    document.body.classList.toggle('hfc-writing-dark', dark);
+    iconOnly(appearance, theme, '外观 · ' + labels[themeIndex] + '，切换至' + labels[(themeIndex + 1) % 3]);
+  }
+  try { themeIndex = Math.max(0, themes.indexOf(localStorage.getItem('hfc.writer.theme'))); } catch {}
+  showAppearance();
+  appearance.addEventListener('click', () => {
+    themeIndex = (themeIndex + 1) % 3;
+    showAppearance();
+    try { localStorage.setItem('hfc.writer.theme', themes[themeIndex]); } catch {}
+  });
+  document.body.classList.add('hfc-writing-page');
+  function focusMode(active) {
+    document.documentElement.classList.toggle('hfc-writing-focus', active);
+    focus.setAttribute('aria-pressed', String(active));
+    iconOnly(focus, active ? 'shrink' : 'focus', active ? '退出专注模式' : '专注模式');
+  }
+  focusMode(false);
+  focus.addEventListener('click', () => focusMode(focus.getAttribute('aria-pressed') !== 'true'));
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !event.isComposing && !event.defaultPrevented &&
+        root.contains(event.target) && !root.querySelector('.hfc-writing-canvas__panel:not([hidden])')) focusMode(false);
+  });
+  const saveLabel = element('span', 'save-label');
+  save.replaceChildren(icon('save'), saveLabel);
+  publish.prepend(icon('send'));
+  actions.append(appearance, focus, save, publish);
   topbar.append(identity, actions);
 
   const paper = element('div', 'paper');
-  const title = element('input', 'title');
-  title.type = 'text';
+  const title = element('textarea', 'title');
+  title.rows = 1;
   title.value = settings.title || '';
   title.placeholder = translate('文章标题');
   title.setAttribute('aria-label', translate('文章标题'));
   const host = element('div', 'canvas-host');
-  paper.append(title, host);
+  paper.append(host);
 
   const footer = element('footer', 'footer');
   const status = element('span', 'status');
@@ -79,10 +127,11 @@
   const native = element('a', 'native', 'WordPress 编辑器');
   linkAddress(preview, settings.previewUrl);
   linkAddress(native, settings.editUrl);
-  footer.append(status, notice, preview, native);
+  identity.append(status);
+  footer.append(preview, native);
 
   root.classList.add('hfc-writer');
-  root.replaceChildren(topbar, paper, footer);
+  root.replaceChildren(topbar, notice, paper, footer);
 
   const statuses = {
     draft: '草稿',
@@ -104,6 +153,7 @@
   const canSave = saveAddress?.origin === window.location.origin && Boolean(settings.nonce);
   const editor = window.HFCWriterCanvas.mount(host, {
     source: currentSource,
+    titleField: title,
     getTitle: () => title.value,
     onChange(source) {
       currentSource = source;
@@ -134,9 +184,10 @@
     save.disabled = saving || !canSave || !dirty || !hasContent;
     publish.hidden = !mayPublish();
     publish.disabled = saving || !canSave || !hasContent;
-    save.textContent = translate(article.status === 'draft' ? '保存草稿' : '保存更新');
+    saveLabel.textContent = translate(article.status === 'draft' ? '保存草稿' : '保存更新');
     status.textContent = translate(dirty ? '修改未保存' : article.postId ? statuses[article.status] || '已保存' : '新文章');
     status.dataset.dirty = String(dirty);
+    if (dirty && !saving && notice.dataset.kind === 'success') report('', '');
     linkAddress(newPost, article.postId ? settings.newUrl : null);
     if (dirty) window.addEventListener('beforeunload', warnBeforeLeaving);
     else window.removeEventListener('beforeunload', warnBeforeLeaving);
@@ -174,7 +225,7 @@
         throw new Error(translate('未收到完整的保存结果。当前内容仍在编辑器中。'));
       }
 
-      if (title.value === snapshot.title) title.value = result.title;
+      if (title.value === snapshot.title) { title.value = result.title; fitTitle(); }
       if (editor.getSource() === snapshot.source && snapshot.source !== result.source) {
         currentSource = result.source;
         editor.setSource(result.source);
@@ -196,7 +247,19 @@
     }
   }
 
-  title.addEventListener('input', update);
+  function fitTitle() {
+    title.style.height = 'auto';
+    title.style.height = title.scrollHeight + 'px';
+  }
+  title.addEventListener('input', event => {
+    if (!event.isComposing) title.value = title.value.replace(/[\r\n]+/g, ' ');
+    fitTitle();
+    update();
+  });
+  window.addEventListener('resize', fitTitle);
+  if (window.ResizeObserver) new ResizeObserver(fitTitle).observe(topbar);
+  document.fonts?.ready.then(fitTitle);
+  fitTitle();
   title.addEventListener('keydown', event => {
     if (event.key === 'Enter' && !event.isComposing) {
       event.preventDefault();

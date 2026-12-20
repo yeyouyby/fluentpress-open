@@ -32,8 +32,24 @@ try {
   const field = page.locator('.hfc-writing-canvas__source');
   assert.equal(await paper.locator('.katex').count(), 2);
   assert.equal(await paper.locator('code .katex').count(), 0);
+  const preview = page.locator('.hfc-writing-canvas__preview');
+  await paper.locator('h2').evaluate(h => {
+    const selection = document.getSelection();
+    selection.setBaseAndExtent(h.firstChild, 0, h.firstChild, 2);
+    document.dispatchEvent(new Event('selectionchange'));
+  });
+  await click('预览');
+  assert.equal(await preview.locator('.katex').count(), 2);
+  assert.equal(await preview.evaluate(el => el.isContentEditable), false);
+  assert.equal(await value(), initial);
+  await click('可视化');
+  assert.equal(await page.evaluate(() => document.getSelection().toString()), '速度');
   await click('Markdown 源码');
   assert.equal(await field.inputValue(), initial);
+  await field.evaluate(e => e.setSelectionRange(3,5));
+  await click('预览');
+  await click('Markdown 源码');
+  assert.deepEqual(await field.evaluate(e => [e.selectionStart, e.selectionEnd]), [3,5]);
   await click('大纲');
   assert.equal(await page.locator('.hfc-writing-canvas__outline button').count(), 2);
   await click('结论');
@@ -99,11 +115,20 @@ try {
   assert.ok((await value()).includes('~~删除线~~'));
   for (const width of [320,390,768,1366]) {
     await page.setViewportSize({width, height:800});
-    for (const name of ['Markdown 源码','可视化']) {
+    for (const name of ['Markdown 源码','预览','可视化']) {
       await click(name);
+      assert.equal(await preview.isVisible(), name === '预览' || (name === 'Markdown 源码' && width > 780));
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true, width + name);
     }
   }
+  await click('Markdown 源码');
+  await reset(('## 段落\n\n正文与 $x$。\n\n').repeat(70));
+  await field.evaluate(e => { e.scrollTop = e.scrollHeight; });
+  await page.waitForFunction(() => document.querySelector('.hfc-writing-canvas__preview').scrollTop > 0);
+  await click('预览');
+  await reset('## 外部修订');
+  await click('可视化');
+  assert.equal(await paper.locator('h2').innerText(), '外部修订');
   await page.addScriptTag({path: base + 'js/math-markdown-view.js'});
   await page.evaluate(() => {
     const article = document.createElement('article');

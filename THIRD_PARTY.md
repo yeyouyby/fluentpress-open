@@ -1,6 +1,6 @@
 # 第三方代码、素材和服务清单
 
-适用于 FluentPress 1.12.0 和 FluentPress Core 1.9.0。主题路径从 `themes/fluentpress/` 起算，插件路径从 `plugins/fluentpress-core/` 起算。版本及来源按随包文件、原注释和上游发行文件核对。未标明版本的资源不推测具体版本。
+适用于 FluentPress 1.12.1 和 FluentPress Core 1.10.0。主题路径从 `themes/fluentpress/` 起算，插件路径从 `plugins/fluentpress-core/` 起算。版本及来源按随包文件、原注释和上游发行文件核对。未标明版本的资源不推测具体版本。
 
 ## 随安装包分发的代码和素材
 
@@ -33,7 +33,7 @@
 ## 源码中出现过的其他名称
 
 - `libs/CDN.php` 保留旧版资源表，其中列有 Bootstrap、MDUI、jQuery、MathJax、Vditor、ECharts、highlight.js 及 jsDelivr、BootCDN、字节、百度、新浪、Staticfile、cdnjs.loli 等地址。资源表中的 URL 不能直接作为实际加载证据。主题前端的统计图使用自有 SVG 实现，公式使用随包 KaTeX。WordPress 或其他插件也可能单独加载 jQuery。
-- 播放器兼容旧版 APlayer / skPlayer 命名，评论兼容 OwO 表情数据格式。未发现这三个项目的独立运行库随包分发。写作交互参考 [TOAST UI Editor](https://github.com/nhn/tui.editor) 和 [Tiptap](https://tiptap.dev/docs/editor/extensions/nodes/table)，没有打包它们的运行库。
+- 播放器兼容旧版 APlayer / skPlayer 命名，评论兼容 OwO 表情数据格式。未发现这三个项目的独立运行库随包分发。本版写作台使用项目内绘制的 SVG 图标，未加载外部图标库。写作交互参考 [TOAST UI Editor](https://github.com/nhn/tui.editor) 和 [Tiptap](https://tiptap.dev/docs/editor/extensions/nodes/table)，没有打包它们的运行库。
 - 主题内四张夜景和各自的缩略图来自本项目提供的原版发布包，校验值见 scripts/artwork.json。发布包不含歌曲、商业曲库、站点专属头像和登录背景。站点自行添加的图片、歌词和音乐需另行确认使用权限。
 
 ## 项目许可与历史来源说明

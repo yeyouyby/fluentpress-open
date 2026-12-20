@@ -2,7 +2,7 @@
 /**
  * Plugin Name: FluentPress Core
  * Description: FluentPress 的内容与站点维护插件，提供独立的 Markdown 与 LaTeX 写作页、编辑区块、相关文章、内容目录、发布检查、评论、友链、搜索索引和播放器服务。
- * Version:     1.9.0
+ * Version:     1.10.0
  * Author:      FluentPress Contributors
  * License:     AGPL-3.0-only
  * License URI: https://www.gnu.org/licenses/agpl-3.0.html
@@ -12,7 +12,7 @@
 
 if (!defined('ABSPATH')) exit;
 
-define('HFC_CORE_VERSION', '1.9.0');
+define('HFC_CORE_VERSION', '1.10.0');
 define('HFC_CORE_DIR', plugin_dir_path(__FILE__));
 define('HFC_CORE_URL', plugin_dir_url(__FILE__));
 
