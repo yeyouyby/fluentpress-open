@@ -16,6 +16,13 @@ wp_enqueue_style(
     HF_Enqueue::ver('assets/css/night-home.css')
 );
 
+wp_enqueue_style(
+    'hf-home-nav',
+    HF_Utils::staticAssetBase() . 'css/home-nav.css',
+    array('hf-night-home'),
+    HF_Enqueue::ver('assets/css/home-nav.css')
+);
+
 $hf_posts = $GLOBALS['wp_query'];
 $hf_front_page = !is_paged();
 $hf_show_title = $hf_front_page && HF_Utils::getExpertValue('index-title-show', true);
@@ -28,6 +35,7 @@ $hf_show_intro = $hf_show_title || $hf_description !== '';
 $hf_covers = $hf_show_intro ? HF_IndexContent::homeCovers() : array();
 $hf_cover = $hf_covers[0] ?? null;
 $hf_rotate_covers = count($hf_covers) > 1;
+$hf_recent_covers = $hf_cover ? array($hf_cover['src']) : array();
 $hf_show_quotes = $hf_front_page && HF_IndexContent::quotesEnabled();
 
 if ($hf_front_page) {
@@ -97,7 +105,7 @@ get_sidebar('left');
                              <?php if ($hf_cover['srcset'] !== ''): ?>
                                  srcset="<?php echo esc_attr($hf_cover['srcset']); ?>"
                              <?php endif; ?>
-                             sizes="(max-width: 767px) 100vw, calc(100vw - 240px)"
+                             sizes="100vw"
                              width="<?php echo (int) $hf_cover['width']; ?>" height="<?php echo (int) $hf_cover['height']; ?>"
                              decoding="async" fetchpriority="high">
                     <?php endif; ?>
@@ -108,12 +116,12 @@ get_sidebar('left');
                         <?php if ($hf_description !== ''): ?>
                             <p class="hf-home-description"><?php echo $hf_description; ?></p>
                         <?php endif; ?>
-                        <?php get_template_part('component/reader-search', null, array('home' => true)); ?>
+                        <noscript><?php get_template_part('component/reader-search', null, array('home' => true)); ?></noscript>
                     </div>
                     <div class="hf-home-intro__footer">
                         <a class="hf-home-intro__browse" href="#hf-home-posts">
+                            <?php esc_html_e('开始阅读', 'fluentpress'); ?>
                             <?php echo hf_icon('chevron-down'); ?>
-                            <?php esc_html_e('浏览近期文章', 'fluentpress'); ?>
                         </a>
                         <?php if ($hf_rotate_covers) get_template_part('component/home-cover-controls', null, array('covers' => $hf_covers)); ?>
                     </div>
@@ -124,7 +132,8 @@ get_sidebar('left');
                 <div class="hf-home-highlights<?php echo $hf_feature && $hf_show_quotes ? ' hf-home-highlights--paired' : ''; ?>">
                     <?php if ($hf_feature): ?>
                         <?php
-                        $hf_feature_image = HF_Content::returnHeaderImgSrc($hf_feature, 'index');
+                        $hf_feature_image = HF_Content::returnHeaderImgSrc($hf_feature, 'index', 0, false, false, $hf_recent_covers);
+                        if ($hf_feature_image !== '') $hf_recent_covers[] = $hf_feature_image;
                         $hf_feature_excerpt = '';
                         if (!in_array('NoSummary-index', HF_Utils::checkArray(mget('indexsetup')), true)) {
                             $hf_excerpt = trim((string) hf_post_meta($hf_feature->ID, 'customSummary', ''));
@@ -136,7 +145,9 @@ get_sidebar('left');
                         <article class="hf-home-feature<?php echo $hf_feature_image !== '' ? ' hf-home-feature--image' : ''; ?>">
                             <a class="hf-home-feature__link" href="<?php echo esc_url(get_permalink($hf_feature)); ?>">
                                 <?php if ($hf_feature_image !== ''): ?>
-                                    <img class="hf-home-feature__image" <?php echo HF_Content::coverImageAttributes($hf_feature_image, 'feature'); ?> alt="">
+                                    <div class="hf-home-feature__media">
+                                        <img class="hf-home-feature__image" <?php echo HF_Content::coverImageAttributes($hf_feature_image, 'feature'); ?> alt="">
+                                    </div>
                                 <?php endif; ?>
                                 <div class="hf-home-feature__body">
                                     <div class="hf-home-feature__meta">
@@ -181,9 +192,27 @@ get_sidebar('left');
                 <header class="hf-home-stream__head">
                     <?php $hf_heading_tag = $hf_show_title ? 'h2' : 'h1'; ?>
                     <<?php echo $hf_heading_tag; ?> id="hf-home-posts" tabindex="-1" class="hf-home-stream__title">
-                        <span class="hf-home-stream__icon"><?php echo hf_icon('read'); ?></span>
                         <?php esc_html_e('近期文章', 'fluentpress'); ?>
                     </<?php echo $hf_heading_tag; ?>>
+                    <?php if ($hf_categories): ?>
+                        <nav class="hf-home-topics" aria-label="<?php esc_attr_e('按主题浏览', 'fluentpress'); ?>">
+                            <div id="hf-topic-links">
+                                <?php foreach ($hf_categories as $hf_topic): ?>
+                                    <?php $hf_topic_url = get_category_link($hf_topic); ?>
+                                    <?php if (is_wp_error($hf_topic_url)) continue; ?>
+                                    <a class="hf-home-topic" href="<?php echo esc_url($hf_topic_url); ?>">
+                                        <span><?php echo esc_html($hf_topic->name); ?></span>
+                                    </a>
+                                <?php endforeach; ?>
+                            </div>
+                            <button type="button" class="hf-btn hf-topic-toggle" hidden aria-expanded="false" aria-controls="hf-topic-links"
+                                    aria-label="<?php esc_attr_e('展开全部分类', 'fluentpress'); ?>"
+                                    data-expand="<?php esc_attr_e('展开全部分类', 'fluentpress'); ?>"
+                                    data-collapse="<?php esc_attr_e('收起分类', 'fluentpress'); ?>">
+                                <?php echo hf_icon('chevron-down'); ?>
+                            </button>
+                        </nav>
+                    <?php endif; ?>
                     <div class="hf-home-stream__actions">
                         <?php if ($hf_stream_posts): ?>
                             <div class="hf-stream-views" role="group" aria-label="<?php esc_attr_e('文章视图', 'fluentpress'); ?>" hidden>
@@ -206,29 +235,8 @@ get_sidebar('left');
                     </div>
                 </header>
 
-                <?php if ($hf_categories): ?>
-                    <nav class="hf-home-topics" aria-label="<?php esc_attr_e('按主题浏览', 'fluentpress'); ?>">
-                        <div id="hf-topic-links">
-                            <?php foreach ($hf_categories as $hf_topic): ?>
-                                <?php $hf_topic_url = get_category_link($hf_topic); ?>
-                                <?php if (is_wp_error($hf_topic_url)) continue; ?>
-                                <a class="hf-home-topic" href="<?php echo esc_url($hf_topic_url); ?>">
-                                    <?php echo hf_icon('folder'); ?>
-                                    <span><?php echo esc_html($hf_topic->name); ?></span>
-                                </a>
-                            <?php endforeach; ?>
-                        </div>
-                        <button type="button" class="hf-btn hf-topic-toggle" hidden aria-expanded="false" aria-controls="hf-topic-links"
-                                aria-label="<?php esc_attr_e('展开全部分类', 'fluentpress'); ?>"
-                                data-expand="<?php esc_attr_e('展开全部分类', 'fluentpress'); ?>"
-                                data-collapse="<?php esc_attr_e('收起分类', 'fluentpress'); ?>">
-                            <?php echo hf_icon('chevron-down'); ?>
-                        </button>
-                    </nav>
-                <?php endif; ?>
-
                 <?php if ($hf_stream_posts): ?>
-                    <?php HF_Content::echoPostList($hf_stream_posts); ?>
+                    <?php HF_Content::echoPostList($hf_stream_posts, $hf_recent_covers); ?>
                 <?php elseif (!$hf_feature): ?>
                     <p class="hf-home-empty"><?php esc_html_e('暂无文章。', 'fluentpress'); ?></p>
                 <?php endif; ?>

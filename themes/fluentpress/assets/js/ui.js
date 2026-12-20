@@ -146,14 +146,18 @@
     });
   }
 
+  function usesDrawer() {
+    return drawerWidth.matches || (CSS.supports('selector(:has(*))') && !!document.querySelector('.hf-home--night'));
+  }
+
   function isDrawerOpen() {
-    return drawer && drawerWidth.matches && drawer.classList.contains('off-screen');
+    return drawer && usesDrawer() && drawer.classList.contains('off-screen');
   }
 
   function toggleDrawer(force, moveFocus) {
     if (!drawer || !drawerTrigger) return;
     var wasOpen = drawer.classList.contains('off-screen');
-    var open = drawerWidth.matches && (typeof force === 'boolean' ? force : !wasOpen);
+    var open = usesDrawer() && (typeof force === 'boolean' ? force : !wasOpen);
     drawer.classList.toggle('off-screen', open);
     drawerTrigger.setAttribute('aria-expanded', String(open));
     if (moveFocus && open !== wasOpen) {
@@ -744,9 +748,11 @@
     qsa('.navi .nav a[href]').forEach(function (a) {
       var href = a.getAttribute('href');
       if (!href || href.charAt(0) === '#') return;
-      var path;
-      try { path = new URL(a.href, location.origin).pathname.replace(/\/+$/, '') || '/'; } catch (e) { return; }
-      if (path !== here) return;
+      var url;
+      try { url = new URL(a.href, location.origin); } catch (e) { return; }
+      // Plain WordPress permalinks share a pathname with the homepage.
+      if (url.origin !== location.origin || (url.pathname.replace(/\/+$/, '') || '/') !== here
+        || url.search !== location.search) return;
       var li = a.closest('li');
       if (li) li.classList.add('is-current');
       // 子项命中时，父级也标记，便于展开与视觉定位

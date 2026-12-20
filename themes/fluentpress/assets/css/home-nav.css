@@ -1,0 +1,234 @@
+/* Keep the WordPress header in place across PJAX transitions. */
+#alllayout.app:has(.hf-home--night) {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "header" "content" "footer";
+  max-width: none;
+  border: 0;
+}
+#content:has(.hf-home--night) > .resize-pane { display: none; }
+.hf-home--night.app-content-body { padding: 0 0 32px; }
+.hf-home--night:has(.hf-home-intro--cover) { margin-block-start: calc(-1 * var(--hs-header-h)); }
+#alllayout:has(.hf-home--night) .footer_wrapper {
+  width: var(--fp-page);
+  margin-inline: auto;
+  padding-inline: 0;
+}
+
+#alllayout:has(.hf-home--night) #header {
+  --fp-nav-ink: var(--hf-text);
+  --fp-nav-hover: var(--hf-subtle-secondary);
+  --fp-nav-line: var(--hf-accent);
+  position: sticky;
+  top: var(--hf-wpbar-offset, 0px);
+  padding-inline: calc((100% - var(--fp-page)) / 2);
+  gap: clamp(14px, 2.4vw, 36px);
+}
+@supports (backdrop-filter: blur(1px)) {
+  :root:not([data-hf-material='solid']) #alllayout:has(.hf-home--night) #header.is-scrolled {
+    background: var(--hf-acrylic-strong);
+    backdrop-filter: var(--hf-acrylic-filter);
+  }
+}
+@media (forced-colors: none) {
+  #alllayout:has(.hf-home--night .hf-home-intro--cover) #header:not(.is-scrolled) {
+    --fp-nav-ink: #fff;
+    --fp-nav-hover: rgb(223 233 255 / 16%);
+    --fp-nav-line: #f7da9b;
+    background: transparent;
+    border-color: transparent;
+    backdrop-filter: none;
+  }
+}
+/* With scripting disabled, scroll the transparent header with the photograph. */
+html:not(.hf-drawer-ready) #alllayout:has(.hf-home--night .hf-home-intro--cover) #header {
+  position: relative;
+  top: 0;
+}
+#alllayout:has(.hf-home--night) #header_left {
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 0;
+  max-width: 22%;
+  padding: 0;
+  border: 0;
+  gap: 10px;
+}
+#alllayout:has(.hf-home--night) .aside-toggle {
+  display: inline-flex;
+  flex: 0 0 40px;
+  order: -1;
+  width: 40px;
+  height: 40px;
+  margin-inline-start: -9px;
+}
+#alllayout:has(.hf-home--night) .navbar-brand {
+  color: var(--fp-nav-ink);
+  font-size: 1rem;
+  letter-spacing: .025em;
+  text-decoration: none;
+}
+#alllayout:has(.hf-home--night) #header_right {
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+  padding: 0;
+  gap: 2px;
+}
+#alllayout:has(.hf-home--night) #header_right > .hf-search-wrap {
+  flex: none;
+  width: auto;
+}
+#alllayout:has(.hf-home--night) .hf-search-wrap > :is(.searchform, .search_modal_list),
+#alllayout:has(.hf-home--night) .statistic-nav .caret { display: none; }
+#alllayout:has(.hf-home--night) #header .open_search_modal_mobile {
+  display: grid;
+  place-items: center;
+}
+#alllayout:has(.hf-home--night) #header :is(.hf-reader-trigger, .hf-appearance-trigger, .open_search_modal_mobile, #statistic_pane, #global_player_toggle) {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  justify-content: center;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+#alllayout:has(.hf-home--night) #header :is(.navbar-toggle, .hf-reader-trigger, .hf-appearance-trigger, .open_search_modal_mobile, .navbar-nav > li > a, .hf-account__trigger, .navbar-brand .hf-icon) {
+  color: var(--fp-nav-ink);
+}
+#alllayout:has(.hf-home--night) #header :is(.navbar-toggle, .hf-reader-trigger, .hf-appearance-trigger, .open_search_modal_mobile, #statistic_pane, #global_player_toggle, .hf-account__trigger):hover {
+  background: var(--fp-nav-hover);
+}
+#alllayout:has(.hf-home--night) #header :is(.hf-reader-trigger, .hf-appearance-trigger, .open_search_modal_mobile, #statistic_pane, #global_player_toggle) > .hf-icon {
+  width: 18px;
+  height: 18px;
+}
+#alllayout:has(.hf-home--night) #header .hf-account__login {
+  margin-inline-start: 6px;
+  background: var(--fp-nav-hover);
+  border: 1px solid rgb(230 238 255 / 16%);
+  font-weight: 500;
+}
+
+.hf-sky-nav.navi { min-width: 0; flex: 0 1 auto; padding: 0; }
+.hf-sky-nav > .nav {
+  display: flex;
+  align-items: center;
+  gap: clamp(4px, .8vw, 12px);
+}
+.hf-sky-nav.navi > .nav > li { margin: 0; }
+.hf-sky-nav > .nav > li > a .nav-icon,
+.hf-sky-nav > .nav > li > details > summary .nav-icon { display: none; }
+#header .hf-sky-nav > .nav > li > a,
+#header .hf-sky-nav > .nav > li > details > summary {
+  min-height: 40px;
+  color: var(--fp-nav-ink);
+  font-size: .94rem;
+  font-weight: 500;
+  gap: 6px;
+  background: none;
+}
+#header .hf-sky-nav > .nav > li > a:hover,
+#header .hf-sky-nav > .nav > li > details:is([open], :hover) > summary {
+  background: var(--fp-nav-hover);
+}
+#header .hf-sky-nav > .nav > li > details > summary .hf-nav-chevron {
+  color: inherit;
+  transform: none;
+}
+#header .hf-sky-nav > .nav > li > details[open] > summary .hf-nav-chevron { transform: rotate(180deg); }
+#header .hf-sky-nav > .nav > li:is(.active, .is-current) > a::before {
+  inset: auto 50% 0 auto;
+  transform: translateX(50%);
+  width: 18px;
+  height: 2px;
+  background: var(--fp-nav-line);
+}
+.hf-sky-nav > .nav > li > details > .hf-nav-sub {
+  position: absolute;
+  inset-block-start: calc(100% + 6px);
+  inset-inline-start: 0;
+  width: 244px;
+  max-height: min(65vh, 480px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin: 0;
+  padding: 6px;
+  border-radius: var(--hf-radius-overlay);
+  border: 1px solid var(--hf-surface-stroke);
+  background: var(--hf-flyout-fill);
+  box-shadow: var(--hf-shadow-flyout);
+  backdrop-filter: var(--hf-acrylic-filter);
+}
+.hf-sky-nav > .nav > li > a .hf-nav-title,
+.hf-sky-nav > .nav > li > details > summary .hf-nav-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 991px) {
+  #alllayout:has(.hf-home--night) #header { gap: 0; }
+  #alllayout:has(.hf-home--night) #header_left { max-width: none; gap: 4px; }
+  .hf-sky-nav { display: none; }
+}
+@media (max-width: 640px) {
+  #alllayout:has(.hf-home--night) #header_right,
+  #alllayout:has(.hf-home--night) #header_right .navbar-right { gap: 0; }
+  #alllayout:has(.hf-home--night) #header .hf-account__login { margin: 0; }
+  /* A blurred header is a containing block for fixed flyouts. */
+  @supports (backdrop-filter: blur(1px)) {
+    :root:not([data-hf-material='solid']) #alllayout:has(.hf-home--night) #header.is-scrolled .hf-appearance {
+      top: var(--hs-header-h);
+    }
+  }
+}
+@media (max-width: 410px) {
+  #alllayout:has(.hf-home--night) #header .brand-name { display: none; }
+  #alllayout:has(.hf-home--night) #header #navbar-brand-day > .hf-icon { display: block; }
+}
+
+/* The full menu stays reachable at any viewport, including without JavaScript. */
+@media (min-width: 992px) {
+  #alllayout:has(.hf-home--night) #aside {
+    grid-area: auto;
+    --fp-drawer-top: calc(var(--hs-header-h) + var(--hf-wpbar-offset, 0px));
+    position: fixed;
+    inset: var(--fp-drawer-top) auto 0 0;
+    width: 300px;
+    height: calc(100vh - var(--fp-drawer-top));
+    height: calc(100dvh - var(--fp-drawer-top));
+    background-color: var(--hf-acrylic-strong);
+    backdrop-filter: var(--hf-acrylic-filter);
+    box-shadow: var(--hf-shadow-flyout);
+    visibility: hidden;
+    transform: translateX(-100%);
+    transition: transform var(--hf-duration-normal) var(--hf-easing-decelerate),
+                visibility 0s linear var(--hf-duration-normal);
+  }
+  #alllayout:has(.hf-home--night) #aside.off-screen,
+  html:not(.hf-drawer-ready) #alllayout:has(.hf-home--night) #aside:target {
+    visibility: visible;
+    transform: none;
+    transition-delay: 0s;
+  }
+  #alllayout:has(.hf-home--night) #aside.off-screen + .hf-aside-backdrop,
+  html:not(.hf-drawer-ready) #alllayout:has(.hf-home--night) #aside:target + .hf-aside-backdrop {
+    display: block;
+    position: fixed;
+    inset: calc(var(--hs-header-h) + var(--hf-wpbar-offset, 0px)) 0 0;
+    z-index: 80;
+    background: var(--hs-smoke);
+  }
+  #alllayout:has(.hf-home--night) .hf-aside-close {
+    position: absolute;
+    inset: 8px 8px auto auto;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--hf-radius-control);
+    color: var(--hf-text-secondary);
+  }
+  #alllayout:has(.hf-home--night) .hf-aside-close:hover { background: var(--hf-subtle-secondary); }
+  #alllayout:has(.hf-home--night) #aside .navi-wrap { padding-block-start: 42px; }
+}

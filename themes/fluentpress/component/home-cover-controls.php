@@ -10,6 +10,7 @@ $covers = $args['covers'] ?? array();
 ?></script>
 <div class="hf-home-cover-controls" role="group" aria-label="<?php esc_attr_e('首页头图控制', 'fluentpress'); ?>"
      data-hf-cover-controls hidden>
+    <span data-hf-scene-label aria-hidden="true"><?php echo esc_html($covers[0]['label'] ?? ''); ?></span>
     <div class="hf-cover-choices">
         <?php foreach ($covers as $index => $cover): ?>
             <button type="button" data-hf-cover-choice="<?php echo (int) $index; ?>"

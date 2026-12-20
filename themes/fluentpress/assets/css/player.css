@@ -30,6 +30,15 @@ html.hf-player-active[data-hf-player='mini'] {
   --hf-player-space: calc(var(--hf-player-mini) + var(--hf-player-bottom));
 }
 
+/* 首页用常驻顶栏的音乐键，PJAX 进入文章后仍可通过小圆展开。 */
+html[data-hf-player='mini']:has(.hf-home--night):has(#global_player_toggle) {
+  --hf-player-space: 0px;
+}
+
+body:has(.hf-home--night):has(#global_player_toggle) .hf-player[data-state='mini'] .hf-player__mini {
+  display: none;
+}
+
 /* 页脚避让：播放条常驻，正文与页脚不被压住（选择器特异度高于 body 基础样式） */
 html.hf-player-active body {
   padding-bottom: var(--hf-player-space);

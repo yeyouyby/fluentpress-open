@@ -1,6 +1,6 @@
 # 第三方代码、素材和服务清单
 
-适用于 FluentPress 1.12.1 和 FluentPress Core 1.10.0。主题路径从 `themes/fluentpress/` 起算，插件路径从 `plugins/fluentpress-core/` 起算。版本及来源按随包文件、原注释和上游发行文件核对。未标明版本的资源不推测具体版本。
+适用于 FluentPress 1.13.0 和 FluentPress Core 1.10.0。主题路径从 `themes/fluentpress/` 起算，插件路径从 `plugins/fluentpress-core/` 起算。版本及来源按随包文件、原注释和上游发行文件核对。未标明版本的资源不推测具体版本。
 
 ## 随安装包分发的代码和素材
 

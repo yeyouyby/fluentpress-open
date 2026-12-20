@@ -282,9 +282,11 @@ class HF_Content
      * @param string $select index|post|sidebar
      * @param int    $index
      * @param bool   $flag true 表示一定会返回图片（相册列表页）
+     * @param bool   $preferSmall 是否优先使用小图
+     * @param array  $recent 首页最近用过的封面，只在选择默认配图时避开
      * @return string
      */
-    public static function returnHeaderImgSrc($widget, $select, $index = 0, $flag = false, $preferSmall = false)
+    public static function returnHeaderImgSrc($widget, $select, $index = 0, $flag = false, $preferSmall = false, array $recent = array())
     {
         $postId = HF_CommonContent::postId($widget);
         if ($postId && !HF_Content_Access::canRead($postId)) {
@@ -334,7 +336,15 @@ class HF_Content
         }
 
         $covers = HF_Media_Folders::covers();
-        return $covers ? $covers[($postId - 1) % count($covers)]['src'] : '';
+        if (!$covers) return '';
+        // Only vary fallback artwork. Explicit post thumbnails always win above.
+        $count = count($covers);
+        $avoid = $count > 1 ? array_slice($recent, -min(3, $count - 1)) : array();
+        for ($i = 0; $i < $count; ++$i) {
+            $source = $covers[($postId - 1 + $i) % $count]['src'];
+            if (!in_array($source, $avoid, true)) return $source;
+        }
+        return '';
     }
 
     /** Render cover sources without sending bundled files through a remote image mirror. */
@@ -363,7 +373,7 @@ class HF_Content
         static $sizes = array(
             'article' => '(max-width: 767px) 100vw, 960px',
             'card' => '(max-width: 767px) 100vw, 50vw',
-            'feature' => '(max-width: 767px) 100vw, 60vw',
+            'feature' => '(max-width: 640px) 33vw, (max-width: 821px) 42vw, 320px',
             'small' => '(max-width: 767px) 100vw, 420px',
             'album' => '300px',
             'sidebar' => '40px',
@@ -464,8 +474,9 @@ class HF_Content
     /**
      * 输出文章列表:首页和archive页面
      * @param mixed $obj WP_Query|WP_Post[]|null
+     * @param array|null $recent 首页配图历史，其他列表保持原有封面顺序
      */
-    public static function echoPostList($obj)
+    public static function echoPostList($obj, ?array $recent = null)
     {
         $options = mget();
         $posts = self::normalizePosts($obj);
@@ -534,8 +545,12 @@ class HF_Content
             }
 
             $parameterArray['imgSrc'] = $protected ? '' : self::returnHeaderImgSrc(
-                $post, 'index', $index, false, $parameterArray['thumbStyle'] === 'SMALL'
+                $post, 'index', $index, false, $parameterArray['thumbStyle'] === 'SMALL', $recent ?? array()
             );
+            if ($recent !== null && $parameterArray['imgSrc'] !== '') {
+                $recent[] = $parameterArray['imgSrc'];
+                $recent = array_slice($recent, -3);
+            }
             if ($parameterArray['imgSrc'] === "") {
                 $parameterArray['thumbStyle'] = ($parameterArray["nothumbStyle"] !== "") ? "NO_PIC_WITH_ICON" : "NO_PIC";
             }

@@ -86,7 +86,7 @@
   var mode = 'list';
   var volume = 0.8;
   var muted = false;
-  var mini = false;
+  var mini = true;
   var panelOpen = false;
   var tab = 'list';
   var intent = false;          // 本页是否有读者启动的播放会话
@@ -419,7 +419,7 @@
     lastSave = now;
     var payload = {
       v: STATE_V, cacheVersion: cacheVersion, ts: now, tab: TAB_ID, mode: mode, vol: volume, muted: muted,
-      mini: mini, tabView: tab, playing: intent,
+      layout: mini ? 'mini' : 'bar', tabView: tab, playing: intent,
       time: audio ? (seekTarget || audio.currentTime || 0) : 0,
       key: current ? current.key : '',
       track: current ? { name: current.name, artist: current.artist, url: current.url, cover: current.cover, lrc: current.lrc, key: current.key } : null,
@@ -447,7 +447,7 @@
   function buildUI() {
     wrap = el('div', 'hf-player');
     wrap.id = 'hf-player';
-    wrap.dataset.state = 'bar';
+    wrap.dataset.state = mini ? 'mini' : 'bar';
     wrap.hidden = true;
     wrap.innerHTML =
       '<div class="hf-player__toast" role="status" aria-live="polite"></div>'
@@ -535,7 +535,8 @@
       mini: q('.hf-player__mini'),
       miniCover: q('.hf-player__mini-cover'),
       miniImg: q('.hf-player__mini .hf-player__cover'),
-      miniToggle: q('.hf-player__mini-toggle')
+      miniToggle: q('.hf-player__mini-toggle'),
+      navToggle: doc.getElementById('global_player_toggle')
     };
 
     ['close', 'music', 'prev', 'play', 'next', 'loop', 'volume', 'playlist', 'minimize', 'pause', 'volume-mute', 'shuffle'].forEach(ensureSymbol);
@@ -545,6 +546,11 @@
   }
 
   function setVisible(v) {
+    if (ui.navToggle) {
+      ui.navToggle.classList.toggle('is-disabled', !v);
+      ui.navToggle.setAttribute('aria-disabled', String(!v));
+      ui.navToggle.tabIndex = v ? 0 : -1;
+    }
     if (visible === v) return;
     visible = v;
     wrap.hidden = !v;
@@ -1087,6 +1093,7 @@
     if (panelOpen) ui.panel.removeAttribute('inert');
     else ui.panel.setAttribute('inert', '');
     ui.listToggle.setAttribute('aria-expanded', panelOpen ? 'true' : 'false');
+    if (ui.navToggle) ui.navToggle.setAttribute('aria-expanded', String(panelOpen));
     if (panelOpen) {
       if (listDirty) renderList();
       if (tab === 'lrc') ensureLyrics();
@@ -1176,8 +1183,6 @@
     markActiveRow();
     setVisible(list.length > 0 || !!current);
     if (!list.length && !current) return;
-    var toggle = doc.getElementById('global_player_toggle');
-    if (toggle) toggle.classList.remove('is-disabled');
   }
 
   function resolveSources() {
@@ -1335,7 +1340,11 @@
     ui.resume.addEventListener('click', function () { userPlay(); });
     ui.coverBtn.addEventListener('click', function () { openPanel(!panelOpen); });
     ui.miniCover.addEventListener('click', function () { setMini(false); openPanel(true); });
-    ui.collapse.addEventListener('click', function () { setMini(true); });
+    ui.collapse.addEventListener('click', function () {
+      setMini(true);
+      var trigger = ui.miniCover.getClientRects().length ? ui.miniCover : ui.navToggle;
+      if (trigger) trigger.focus({ preventScroll: true });
+    });
     ui.listToggle.addEventListener('click', function () { openPanel(!panelOpen); });
     ui.close.addEventListener('click', function () { openPanel(false); ui.listToggle.focus(); });
     ui.tabList.addEventListener('click', function () { setTab('list'); });
@@ -1410,12 +1419,22 @@
     ui.lrc.addEventListener('touchmove', hold, { passive: true });
 
     // 顶部导航的播放列表开关（原主题 #global_player_toggle）
-    var navToggle = doc.getElementById('global_player_toggle');
+    var navToggle = ui.navToggle;
     if (navToggle) {
+      navToggle.setAttribute('role', 'button');
+      navToggle.setAttribute('aria-controls', 'hf-player-panel');
+      navToggle.setAttribute('aria-expanded', 'false');
+      navToggle.addEventListener('keydown', function (ev) {
+        if (ev.key !== 'Enter' && ev.key !== ' ') return;
+        ev.preventDefault();
+        if (!ev.repeat) navToggle.click();
+      });
       navToggle.addEventListener('click', function (ev) {
         ev.preventDefault();
+        if (!visible) return;
         if (mini) setMini(false);
         openPanel(!panelOpen);
+        if (panelOpen) ui.play.focus({ preventScroll: true });
       });
     }
 
@@ -1503,7 +1522,6 @@
       setVisible(true);
     }
     setTab(tab);
-    if (st.mini) setMini(true);
   }
 
   function init() {
@@ -1511,19 +1529,19 @@
     settings = readSettings(globalNode);
     sources = readDescriptors(globalNode);
 
+    // 旧版自动保存 mini:false，不能用它推断读者主动展开过。仅新偏好恢复展开。
+    var st = readState();
+    mini = !st || st.layout !== 'bar';
     buildUI();
     bindAudio();
     bindEvents();
     bindMediaSession();
 
-    var st = readState();
     applySavedState(st);
     mountContentPlayers();
 
     if (!sources.length && !current) {
       setVisible(false);
-      var toggle = doc.getElementById('global_player_toggle');
-      if (toggle) toggle.classList.add('is-disabled');
     } else {
       setVisible(true);
     }

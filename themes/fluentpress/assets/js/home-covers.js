@@ -67,6 +67,8 @@
     previous.after(next);
     image = next;
     current = index;
+    const label = controls.querySelector('[data-hf-scene-label]');
+    if (label) label.textContent = images[index].label;
     choices.forEach((button, i) => button.setAttribute('aria-current', String(i === current)));
     if (!quiet() && typeof next.animate === 'function') {
       transition = next.animate([

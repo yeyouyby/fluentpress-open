@@ -2,6 +2,43 @@
 (() => {
   const stream = document.querySelector('.hf-home-stream');
   const signal = window.HFPjax?.signal;
+  const header = document.getElementById('header');
+  const source = document.querySelector('#aside .navi');
+  if (header && document.querySelector('.hf-home--night')) {
+    const updateHeader = () => header.classList.toggle('is-scrolled', window.scrollY > 16);
+    updateHeader();
+    window.addEventListener('scroll', updateHeader, { passive: true, signal });
+    signal?.addEventListener('abort', () => header.classList.remove('is-scrolled'), { once: true });
+
+    // Keep the complete navigation in the drawer, even for large custom menus.
+    if (source && CSS.supports('selector(:has(*))')) {
+      const nav = source.cloneNode(true);
+      nav.className = 'navi hf-sky-nav';
+      nav.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
+      nav.querySelectorAll(':scope > .nav > .line').forEach(node => node.remove());
+      Array.from(nav.querySelectorAll(':scope > .nav > li')).slice(5).forEach(node => node.remove());
+      nav.querySelectorAll('details[open]').forEach(node => { node.open = false; });
+      const branches = nav.querySelectorAll(':scope > .nav > li > details');
+      const closeOthers = target => {
+        branches.forEach(branch => {
+          if (branch.open && !branch.contains(target)) branch.open = false;
+        });
+      };
+      const dismiss = event => closeOthers(event.target);
+      document.addEventListener('click', dismiss, { signal });
+      document.addEventListener('focusin', dismiss, { signal });
+      nav.addEventListener('keydown', event => {
+        if (event.key !== 'Escape') return;
+        const branch = event.target.closest('details[open]');
+        if (!branch) return;
+        branch.open = false;
+        branch.querySelector('summary').focus();
+      });
+      header.querySelector('#header_left')?.after(nav);
+      signal?.addEventListener('abort', () => nav.remove(), { once: true });
+    }
+  }
+
   const group = stream?.querySelector('.hf-stream-views');
   if (!group) return;
   const buttons = Array.from(group.querySelectorAll('[data-hf-view]'));
