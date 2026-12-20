@@ -1,7 +1,7 @@
-FluentPress Core 1.8.0
+FluentPress Core 1.9.0
 
 将本 ZIP 上传至 WordPress 后台「插件 → 安装插件 → 上传插件」，启用后打开「设置 → FluentPress 插件」。
-建议搭配 FluentPress 1.11.0。插件包不包含 SMTP 服务、邮件账号、Turnstile 密钥或站点数据。
+建议搭配 FluentPress 1.12.0。插件包不包含 SMTP 服务、邮件账号、Turnstile 密钥或站点数据。
 
 注册与邮件
 没有配置额外验证的新站沿用 WordPress 的公开注册设置。可在「设置 → 常规」决定是否允许注册。
@@ -15,7 +15,7 @@ FluentPress Core 1.8.0
 未设置上述 SMTP 服务时，启用验证的新账号可使用独立 CloudMail API。
 仅在自己的服务器设置 FP_CLOUDMAIL_BASE（HTTPS 基址，不含 /api）、FP_CLOUDMAIL_EMAIL、
 FP_CLOUDMAIL_PASSWORD 以及 FP_CLOUDMAIL_ACCOUNT_ID 或 FP_MAIL_DOMAIN。
-可选项有 FP_MAIL_FROM_NAME 与 FP_CLOUDMAIL_SEND_TYPE。此服务不代替普通的 WordPress 账号邮件通道。
+可选项有 FP_MAIL_FROM_NAME 与 FP_CLOUDMAIL_SEND_TYPE。普通密码重置通道由后台单独指定。
 不可将密钥加入本插件、前端脚本、可公开下载的设置或分享包。
 
 第三方资源
@@ -25,3 +25,8 @@ FP_CLOUDMAIL_PASSWORD 以及 FP_CLOUDMAIL_ACCOUNT_ID 或 FP_MAIL_DOMAIN。
 独立写作与 Gutenberg 共用可视化 Markdown 编辑器，可打开命令面板、编辑表格和公式、查找替换并导出 Markdown。
 主题可直接读取 assets/music/ 内音频，不需要在插件中设置 JSON 或外部音乐服务。
 从单独的 FluentPress Writer 迁移时，先停用它，再启用本插件。旧区块名称和文章标记保持不变。
+
+账号服务切换
+在「设置 → FluentPress 插件 → 注册与邮件」独立选择验证码、注册与重发邮件、普通重置邮件。
+沿用原有 Turnstile，或在服务器设置 FP_HCAPTCHA_SITEKEY 和 FP_HCAPTCHA_SECRET 后切换到 hCaptcha。
+注册邮件自动模式优先使用站点 SMTP，其次使用已配置的 CloudMail。普通密码重置默认使用 WordPress，也可切换为 CloudMail。

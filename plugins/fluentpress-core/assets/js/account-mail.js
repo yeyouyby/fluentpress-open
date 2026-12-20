@@ -1,4 +1,4 @@
-// The server independently verifies Turnstile and handles duplicate requests.
+// The server independently verifies the configured challenge and handles duplicate requests.
 (() => {
   const form = document.querySelector('#registerform, #lostpasswordform, #fp-resend-form');
   if (!form) return;
@@ -23,8 +23,9 @@
       event.preventDefault();
       return;
     }
-    const challenge = form.querySelector('.cf-turnstile');
-    if (challenge && !form.elements.namedItem('cf-turnstile-response')?.value) {
+    const challenge = form.querySelector('.cf-turnstile, .h-captcha');
+    const response = challenge?.matches('.h-captcha') ? 'h-captcha-response' : 'cf-turnstile-response';
+    if (challenge && !form.elements.namedItem(response)?.value) {
       event.preventDefault();
       status.hidden = false;
       status.textContent = '请先完成人机验证。如果验证框未加载，请刷新页面后重试。';

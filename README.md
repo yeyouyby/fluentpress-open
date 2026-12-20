@@ -1,17 +1,32 @@
 # FluentPress
 
-原版 WordPress 主题 **FluentPress 1.11.0** 与配套插件 **FluentPress Core 1.8.0**。基于原版 1.10.0 和 Core 1.7.0，保留其界面、配置键、模板和功能模块，增加可配置的本地媒体目录，整合增强版 Markdown 写作台。
+原版 WordPress 主题 **FluentPress 1.12.0** 与配套插件 **FluentPress Core 1.9.0**。基于原版 1.10.0 和 Core 1.7.0，保留其界面、配置键、模板和功能模块，增加可配置的本地媒体目录，整合增强版 Markdown 写作台。
 
 在仓库的 **Releases → 最新版本 → Assets** 下载以下两个安装包。GitHub 自动生成的 Source code 包含整个工程。旧的 1.0.0 为独立简化版，当前主分支和发行包使用原版目录。
 
 | 安装包 | WordPress 后台入口 |
 | --- | --- |
-| `fluentpress-1.11.0.zip` | 外观 → 主题 → 添加新主题 → 上传主题 |
-| `fluentpress-core-1.8.0.zip` | 插件 → 安装插件 → 上传插件 |
+| `fluentpress-1.12.0.zip` | 外观 → 主题 → 添加新主题 → 上传主题 |
+| `fluentpress-core-1.9.0.zip` | 插件 → 安装插件 → 上传插件 |
 
 [安装、升级与回退](docs/INSTALL.md) · [第三方组件与外部服务](THIRD_PARTY.md) · [手机截图](docs/mobile.png)
 
 ![原版 FluentPress 首页，使用演示文章和测试音轨](docs/home.png)
+
+## 第三方服务切换
+
+新版默认沿用已有的媒体、验证和邮件配置。无需在主题代码内填写账号或密钥。
+
+| 后台入口 | 可选服务 |
+| --- | --- |
+| 外观 → 主题设置 → 主题静态资源 CDN | 本站、主镜像、备用镜像 |
+| 外观 → 主题设置 → 站内图片 CDN | 自动、本站原图、又拍云、七牛、阿里云 OSS、腾讯云 |
+| 外观 → 主题设置 → 首页一言轮换 | 本地诗句、Hitokoto、今日诗词、混合、自定义句库、关闭 |
+| 外观 → 主题设置 → Gravatar 头像来源 | 沿用已有设置和镜像、本地图标、Gravatar、Cravatar |
+| 外观 → 主题设置 → 全局音乐来源 | 自动、目录、手填、合并、网易云、QQ 音乐、直链和本地 JSON |
+| 设置 → FluentPress 插件 → 注册与邮件 | 注册人机验证可选 Turnstile 或 hCaptcha。注册、重发与普通密码重置可分别选择 WordPress 邮件通道或 CloudMail |
+
+[设置、隐私及切换说明](docs/INSTALL.md) · [历史生成信息与第三方许可](THIRD_PARTY.md)
 
 ## 使用主题内的头图和音乐
 
@@ -66,6 +81,9 @@ macOS 可用 `⌘` 代替 `Ctrl`。移动端可横向滚动排版工具栏。独
 npm install
 npm test
 php tests/parser.php\nphp tests/media.php
+php tests/quotes.php
+php tests/provider-choices.php
+php tests/account-providers.php
 find themes plugins -name '*.php' -exec php -l {} \;
 find themes plugins -name '*.js' -exec node --check {} \;
 python3 scripts/package.py

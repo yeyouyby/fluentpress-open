@@ -2,7 +2,7 @@
 /**
  * Plugin Name: FluentPress Core
  * Description: FluentPress 的内容与站点维护插件，提供独立的 Markdown 与 LaTeX 写作页、编辑区块、相关文章、内容目录、发布检查、评论、友链、搜索索引和播放器服务。
- * Version:     1.8.0
+ * Version:     1.9.0
  * Author:      FluentPress Contributors
  * License:     AGPL-3.0-only
  * License URI: https://www.gnu.org/licenses/agpl-3.0.html
@@ -12,7 +12,7 @@
 
 if (!defined('ABSPATH')) exit;
 
-define('HFC_CORE_VERSION', '1.8.0');
+define('HFC_CORE_VERSION', '1.9.0');
 define('HFC_CORE_DIR', plugin_dir_path(__FILE__));
 define('HFC_CORE_URL', plugin_dir_url(__FILE__));
 
@@ -21,6 +21,7 @@ require_once HFC_CORE_DIR . 'includes/CacheUtil.php';
 require_once HFC_CORE_DIR . 'includes/Http.php';
 require_once HFC_CORE_DIR . 'includes/Turnstile.php';
 require_once HFC_CORE_DIR . 'includes/CloudMail.php';
+require_once HFC_CORE_DIR . 'includes/AccountProviders.php';
 require_once HFC_CORE_DIR . 'includes/RegisterVerify.php';
 require_once HFC_CORE_DIR . 'libs/Tool.php';
 require_once HFC_CORE_DIR . 'libs/Meting.php';
@@ -82,6 +83,7 @@ class HFC_Plugin
         HFC_Config_Action::register();
         HFC_Comment_Handler::register();
         HFC_Register_Verify::register();
+        add_action('admin_post_' . HFC_Account_Providers::ACTION, array('HFC_Account_Providers', 'save'));
         HFC_Public_Content::register();
         HFC_Related_Content::register();
         HFC_Content_Directory::register();
@@ -225,6 +227,9 @@ class HFC_Plugin
             'music-cleared' => __('清空音乐缓存成功。', 'fluentpress-core'),
             'index-built'   => __('写入搜索数据成功。', 'fluentpress-core'),
             'invalid-settings' => __('设置未保存。请检查选项和数值范围。', 'fluentpress-core'),
+            'captcha-missing' => __('设置未保存。请先在服务器配置所选人机验证服务的站点密钥和私钥。', 'fluentpress-core'),
+            'registration-mail-missing' => __('设置未保存。请先配置注册邮件所需的站点 SMTP 或 CloudMail。', 'fluentpress-core'),
+            'recovery-mail-missing' => __('设置未保存。密码重置所选的 CloudMail 尚未配置完整。', 'fluentpress-core'),
             'invalid-playlist' => __('设置未保存。本地歌单须为有效的 JSON，包含不重复的 ID 和有效音频地址。', 'fluentpress-core'),
             'save-failed' => __('设置写入失败，请稍后重试。', 'fluentpress-core'),
             'saved-cache-failed' => __('设置已保存，音乐缓存未能清除。请重试清除操作。', 'fluentpress-core'),
@@ -411,13 +416,12 @@ class HFC_Plugin
                     } elseif (!HFC_Register_Verify::verificationRequested()) {
                         esc_html_e('本站沿用 WordPress 注册流程，未启用额外的人机验证。', 'fluentpress-core');
                     } elseif (HFC_Register_Verify::enabled() && get_option('default_role') === 'subscriber') {
-                        esc_html_e('已配置 Turnstile。新用户通过同一封邮件验证邮箱并设置密码。', 'fluentpress-core');
+                        esc_html_e('人机验证已配置。新用户通过同一封邮件验证邮箱并设置密码。', 'fluentpress-core');
                     } else {
-                        esc_html_e('本站已要求验证，但配置不完整，公开注册暂不可用。请检查 Turnstile、邮件服务和默认角色。', 'fluentpress-core');
+                        esc_html_e('本站已要求验证，但配置不完整，公开注册暂不可用。请检查人机验证、邮件服务和默认角色。', 'fluentpress-core');
                     }
                 ?></p>
-                <p><?php esc_html_e('如需启用额外验证，请将默认角色设为订阅者，配置本站邮件服务，并在 wp-config.php 设置 FP_TURNSTILE_SITEKEY 和 FP_TURNSTILE_SECRET。', 'fluentpress-core'); ?></p>
-                <p><?php esc_html_e('邮件由本站 WordPress 发送。使用独立 CloudMail 服务时，请在服务器中指定专属 HTTPS 接口与凭据。密钥不会显示在这里。', 'fluentpress-core'); ?></p>
+                <?php HFC_Account_Providers::fields(); ?>
             </section>
 
             <section id="hfc-group-maintenance" class="hfc-card" aria-labelledby="hfc-heading-maintenance" tabindex="-1">

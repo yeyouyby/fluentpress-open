@@ -179,10 +179,15 @@ function themeConfig($form)
     $form->addInput($Indexwords);
     $form->addInput(new HF_Radio('home_quote_rotation', array(
         'local' => __('本地诗句', 'fluentpress'),
-        '1' => __('在线一言', 'fluentpress'),
+        '1' => __('在线一言 · Hitokoto', 'fluentpress'),
+        'poetry' => __('今日诗词 · 随机古诗', 'fluentpress'),
+        'mixed' => __('在线一言与随机古诗混合', 'fluentpress'),
+        'custom' => __('自定义句库', 'fluentpress'),
         '0' => __('关闭', 'fluentpress'),
     ), 'local', __('首页一言轮换', 'fluentpress'),
-        __('本地模式使用内置诗句。在线模式由服务器定时向一言服务请求内容。', 'fluentpress')));
+        __('在线来源由服务器定时缓存，首次获取前或获取失败时使用已有缓存和本地诗句。切换来源不会混用旧来源缓存。', 'fluentpress')));
+    $form->addInput((new HF_Textarea('home_quote_lines', null, '', __('自定义一言', 'fluentpress'),
+        __('每行写一条，可用竖线分隔出处，例如“行到水穷处，坐看云起时。| 王维”。自定义模式显示前 8 条不同的句子，不请求外部接口。', 'fluentpress')))->rows(5));
     //favicon图标
     $favicon = new HF_Text('favicon', NULL, NULL, __('浏览器标签图标', 'fluentpress'), __('填写 HTTP(S) 图标地址。留空使用 WordPress 站点图标。', 'fluentpress'));
     $form->addInput($favicon->validatedWith(array('HF_Utils', 'validAssetUrl')));
@@ -347,7 +352,10 @@ function themeConfig($form)
         'folder' => __('只读音乐目录', 'fluentpress'),
         'both' => __('目录与手填歌单合并', 'fluentpress'),
         'manual' => __('只读手填歌单', 'fluentpress'),
-    ), 'auto', __('全局音乐来源', 'fluentpress')));
+        'netease' => __('仅网易云音乐', 'fluentpress'),
+        'tencent' => __('仅 QQ 音乐', 'fluentpress'),
+        'local' => __('仅直链与本地 JSON 歌单', 'fluentpress'),
+    ), 'auto', __('全局音乐来源', 'fluentpress'), __('限定平台时仅筛选下方手填歌单，保留其他配置，不影响文章内播放器。直链也可能指向外部网站。', 'fluentpress')));
     $form->addInput((new HF_Textarea('musicUrl', null, '',
         __('全局播放器歌单', 'fluentpress'), __('勾选“显示全局音乐播放器”后，每行填写一个网易云或 QQ 音乐歌单链接，或本地音频 JSON。未找到曲目时隐藏播放器。云解析需要 FluentPress Core。', 'fluentpress')))->rows(6)->raw());
     $form->addItem(new HF_CustomLabel('<p class="hf-field__desc">' . esc_html__('站内文章支持无刷新跳转。站点与后台语言由 WordPress 管理，主题内置文案以简体中文为主。', 'fluentpress') . '</p>'));
@@ -357,12 +365,29 @@ function themeConfig($form)
     $form->addItem(new HF_CustomLabel('</div></section>'));
     $form->addItem(new HF_Title(__('速度优化', 'fluentpress'), __('主题资源镜像、站内图片处理、DNS 预读取和头像镜像', 'fluentpress')));
 
+    $form->addInput(new HF_Select('assetSource', array(
+        'primary' => __('主镜像，未配置时使用本站', 'fluentpress'),
+        'secondary' => __('备用镜像，未配置时使用本站', 'fluentpress'),
+        'local' => __('仅使用本站', 'fluentpress'),
+    ), 'primary', __('主题静态资源 CDN', 'fluentpress'), __('切换主题 CSS 和 JavaScript 的资源目录。只有具备未过滤 HTML 权限的管理员可以更改，切换不会清空已存地址。', 'fluentpress')));
     $LocalResourceSrc = new HF_Text('LocalResourceSrc', NULL, NULL, __('主题静态资源镜像', 'fluentpress'),
         __('将完整 assets 目录上传到可信 CDN，填写其目录地址。旧设置需要有权发布未过滤 HTML 的管理员重新保存一次才会启用。留空使用本站资源。', 'fluentpress'));
     $form->addInput($LocalResourceSrc->validatedWith(array('HF_Utils', 'validStaticSource')));
 
+    $form->addInput((new HF_Text('secondaryResourceSrc', null, '', __('备用主题资源镜像', 'fluentpress'),
+        __('手动切换至备用镜像时生效，请先同步当前版本的完整 assets 目录。HTTPS 站点请使用 HTTPS 镜像。', 'fluentpress')))
+        ->validatedWith(array('HF_Utils', 'validStaticSource')));
+
     //镜像存储
-    $cdnAddress = new HF_Textarea('cdn_add', NULL, NULL, __('站内图片镜像', 'fluentpress'), __('填写镜像 HTTP(S) 地址。可在后面写 | UPYUN、| QINIU、| ALIOSS 或 | QCLOUD。当前使用第一条有效配置。', 'fluentpress'));
+    $form->addInput(new HF_Select('imageMirrorSource', array(
+        'auto' => __('使用首条有效镜像', 'fluentpress'),
+        'local' => __('不改写站内图片地址', 'fluentpress'),
+        'UPYUN' => __('又拍云', 'fluentpress'),
+        'QINIU' => __('七牛云', 'fluentpress'),
+        'ALIOSS' => __('阿里云 OSS', 'fluentpress'),
+        'QCLOUD' => __('腾讯云', 'fluentpress'),
+    ), 'auto', __('站内图片 CDN', 'fluentpress'), __('指定平台后使用下方首条同类型配置，未匹配时使用原图地址。', 'fluentpress')));
+    $cdnAddress = new HF_Textarea('cdn_add', NULL, NULL, __('站内图片镜像', 'fluentpress'), __('每行填写一个镜像 HTTP(S) 地址，按需在后面写 | UPYUN、| QINIU、| ALIOSS 或 | QCLOUD。', 'fluentpress'));
     $form->addInput($cdnAddress->rows(3)->validatedWith(array('HF_Utils', 'validImageMirrors')));
 
     $cloudOptions = new HF_Checkbox("cloudOptions", array(
@@ -380,8 +405,14 @@ function themeConfig($form)
     $form->addInput($dnsPrefetch->rows(3)->validatedWith(array('HF_Utils', 'validDnsPrefetch')));
 
     //gravatar镜像源
+    $form->addInput(new HF_Select('avatarSource', array(
+        'auto' => __('沿用头像镜像源地址（默认）', 'fluentpress'),
+        'local' => __('仅使用本地图标', 'fluentpress'),
+        'gravatar' => __('Gravatar 官方', 'fluentpress'),
+        'cravatar' => __('Cravatar 初认', 'fluentpress'),
+    ), 'auto', __('Gravatar 头像来源', 'fluentpress'), __('影响主题评论和 WordPress 头像。使用网络服务时会发送邮箱摘要。私密评论及数字 QQ 邮箱保持本地图标。', 'fluentpress')));
     $CDNURL = new HF_Text('CDNURL', null, '', __('头像镜像源地址', 'fluentpress'),
-        __('留空时主题评论使用本地图标。指定镜像后，该服务将接收头像请求和邮箱摘要，请只填写可信服务地址。', 'fluentpress'));
+        __('默认模式读取此地址。留空时主题评论使用本地图标，WordPress 头像沿用站点设置。请只填写可信服务的头像目录。', 'fluentpress'));
     $form->addInput($CDNURL->validatedWith(array('HF_Utils', 'validStaticSource')));
 
     //标题八：开发者设置

@@ -789,7 +789,7 @@ class HF_Content
                 continue;
             }
             foreach ($entries as $entry) {
-                if (is_array($entry) && $entry) {
+                if (is_array($entry) && $entry && self::matchesMusicSource($entry, $mode)) {
                     $sources[] = $entry;
                     if (count($sources) >= 100) {
                         return $sources;
@@ -799,6 +799,23 @@ class HF_Content
         }
         if (!$sources && $mode === 'auto') return HF_Media_Folders::tracks();
         return $sources;
+    }
+
+    /** Keep the global UI and the music proxy's source check on the same selection. */
+    private static function matchesMusicSource(array $entry, string $mode): bool
+    {
+        if (in_array($mode, array('auto', 'manual', 'both'), true)) return true;
+        $server = $entry['server'] ?? $entry['media'] ?? 'netease';
+        $type = $entry['type'] ?? 'playlist';
+        $id = $entry['id'] ?? '';
+        if (is_int($id)) $id = (string) $id;
+        if (class_exists('HFC_Meting_Action') && HFC_Meting_Action::playlistType($server, $type, $id)) {
+            return $mode === $server;
+        }
+        // A direct URL may carry arbitrary provider labels. Never treat it as
+        // a cloud playlist, even when Core is disabled or its ID is invalid.
+        return $mode === 'local' && is_string($entry['url'] ?? null)
+            && trim($entry['url']) !== '' && HF_Utils::validAssetUrl($entry['url']);
     }
 
     /**

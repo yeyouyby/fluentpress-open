@@ -155,7 +155,7 @@ class HFC_CloudMail
     }
 
     /**
-     * 发送一封邮件。调用方必须先通过 Turnstile 校验。
+     * 仅发送通过站点账号流程验证的注册或密码重置邮件。
      * @return true|WP_Error
      */
     public static function send(string $to, string $subject, string $html, string $text = '')

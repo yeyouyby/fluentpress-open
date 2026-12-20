@@ -1,6 +1,6 @@
 <?php
 /**
- * 公开注册通过 Turnstile 后建立待验证账号。用 WordPress 的一次性密码链接
+ * 公开注册通过人机验证后建立待验证账号。用 WordPress 的一次性密码链接
  * 同时验证邮箱和设置首次密码。旧版验证链接在原有效期内仍可使用。
  */
 
@@ -51,14 +51,16 @@ class HFC_Register_Verify
     // starts configuring verification, partial configuration stays closed.
     public static function verificationRequested(): bool
     {
-        return defined('FP_TURNSTILE_SITEKEY') || defined('FP_TURNSTILE_SECRET')
+        return HFC_Account_Providers::settings()['captcha'] !== 'auto'
+            || defined('FP_TURNSTILE_SITEKEY') || defined('FP_TURNSTILE_SECRET')
             || HFC_Turnstile::sitekey() !== '' || defined('FP_CLOUDMAIL_EMAIL')
             || defined('FP_CLOUDMAIL_PASSWORD') || (defined('FP_REQUIRE_VERIFICATION') && FP_REQUIRE_VERIFICATION);
     }
 
     public static function enabled(): bool
     {
-        return HFC_Turnstile::enabled() && (HFC_CloudMail::configured() || has_action('phpmailer_init'));
+        $captcha = HFC_Account_Providers::challenge();
+        return $captcha::enabled() && HFC_Account_Providers::mailReady();
     }
 
     /* ---------------- 注册闸门 ---------------- */
@@ -69,8 +71,9 @@ class HFC_Register_Verify
         if (!self::enabled() || get_option('default_role') !== 'subscriber') {
             return new WP_Error('fp_verify_unavailable', __('注册验证服务尚未就绪，请稍后再试。', 'fluentpress-core'));
         }
-        $token = HFC_Turnstile::tokenFromRequest();
-        if ($token === '' || !HFC_Turnstile::verify($token, HFC_Turnstile::clientIp())) {
+        $captcha = HFC_Account_Providers::challenge();
+        $token = $captcha::tokenFromRequest();
+        if ($token === '' || !$captcha::verify($token, HFC_Turnstile::clientIp())) {
             return new WP_Error('fp_captcha_failed', __('人机校验未通过，请重试。', 'fluentpress-core'));
         }
 
@@ -210,12 +213,12 @@ class HFC_Register_Verify
     public static function mailTransport($handled, $mail)
     {
         if (!self::matchesMail($mail)) return $handled;
-        // Honor the site's wp_mail transport. Retain CloudMail on older installations
-        // that only configured that service for new registrations.
-        if ($handled === null && self::$delivery['pending'] && !has_action('phpmailer_init')
-            && HFC_CloudMail::configured() && is_string($mail['to'])) {
+        // Other wp_mail hooks may already have handled this message. Never send twice.
+        if ($handled === null && HFC_Account_Providers::transport(self::$delivery['pending']) === 'cloudmail') {
             $text = $mail['message'];
-            $handled = HFC_CloudMail::send($mail['to'], $mail['subject'], make_clickable(nl2br(esc_html($text))), $text) === true;
+            $to = $mail['to'] ?? null;
+            if (is_array($to) && count($to) === 1) $to = reset($to);
+            $handled = is_string($to) && HFC_CloudMail::send($to, $mail['subject'], make_clickable(nl2br(esc_html($text))), $text) === true;
         }
         if ($handled !== null) self::finishDelivery((bool) $handled);
         return $handled;
@@ -387,8 +390,9 @@ class HFC_Register_Verify
         if (!self::enabled()) {
             return new WP_Error('fp_resend_unavailable', __('服务尚未就绪。', 'fluentpress-core'), 503);
         }
-        $token = HFC_Turnstile::tokenFromRequest();
-        if ($token === '' || !HFC_Turnstile::verify($token, HFC_Turnstile::clientIp(), self::RESEND_ACTION)) {
+        $captcha = HFC_Account_Providers::challenge();
+        $token = $captcha::tokenFromRequest();
+        if ($token === '' || !$captcha::verify($token, HFC_Turnstile::clientIp(), self::RESEND_ACTION)) {
             return new WP_Error('fp_resend_challenge', __('人机校验未通过，请重试。', 'fluentpress-core'), 403);
         }
         $email = isset($_POST['email']) && is_string($_POST['email']) ? sanitize_email(wp_unslash($_POST['email'])) : '';
@@ -418,7 +422,8 @@ class HFC_Register_Verify
             wp_enqueue_script('hfc-account-mail', HFC_CORE_URL . 'assets/js/account-mail.js', array(), HFC_CORE_VERSION, true);
         }
         if (self::enabled() && (did_action('login_form_register') || did_action('login_form_' . self::RESEND_ACTION))) {
-            wp_enqueue_script('fp-turnstile', HFC_Turnstile::scriptUrl(), array(), null, array('strategy' => 'defer'));
+            $captcha = HFC_Account_Providers::challenge();
+            wp_enqueue_script($captcha === HFC_HCaptcha::class ? 'fp-hcaptcha' : 'fp-turnstile', $captcha::scriptUrl(), array(), null, array('strategy' => 'defer'));
         }
     }
 
@@ -428,8 +433,8 @@ class HFC_Register_Verify
             if ($action === 'fp_register') {
                 echo '<p>' . esc_html__('注册后请查收邮件，通过同一个链接验证邮箱并设置密码。', 'fluentpress-core') . '</p>';
             }
-            printf('<p class="fp-turnstile-wrap"><span class="cf-turnstile" data-sitekey="%s" data-theme="auto" data-size="flexible" data-action="%s"></span></p>',
-                esc_attr(HFC_Turnstile::sitekey()), esc_attr($action));
+            $captcha = HFC_Account_Providers::challenge();
+            $captcha::widget($action);
         }
     }
 

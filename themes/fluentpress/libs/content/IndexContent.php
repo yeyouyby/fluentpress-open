@@ -17,6 +17,7 @@ class HF_IndexContent
     private const QUOTE_EVENT = 'hf_refresh_home_quotes';
     private const QUOTE_CACHE = 'hf_home_quotes_v1';
     private const QUOTE_URL = 'https://v1.hitokoto.cn/';
+    private const POETRY_URL = 'https://v1.jinrishici.com/all.json';
     private const QUOTE_CATEGORIES = array('i', 'd', 'k');
     private const QUOTE_LIMIT = 8;
 
@@ -109,12 +110,12 @@ class HF_IndexContent
 
     public static function quotesEnabled(): bool
     {
-        return in_array((string) mget('home_quote_rotation', 'local'), array('local', '1'), true);
+        return in_array((string) mget('home_quote_rotation', 'local'), array('local', '1', 'poetry', 'mixed', 'custom'), true);
     }
 
     private static function fetchOnlineQuotes(): bool
     {
-        return (string) mget('home_quote_rotation', 'local') === '1'
+        return in_array((string) mget('home_quote_rotation', 'local'), array('1','poetry','mixed'), true)
             || (!self::quotesEnabled() && self::legacyQuoteEnabled());
     }
 
@@ -184,7 +185,11 @@ class HF_IndexContent
 
     public static function scheduleQuotes(): void
     {
-        if (self::fetchOnlineQuotes() && !wp_next_scheduled(self::QUOTE_EVENT)) {
+        if (!self::fetchOnlineQuotes()) {
+            if (wp_next_scheduled(self::QUOTE_EVENT)) self::unscheduleQuotes();
+            return;
+        }
+        if (!wp_next_scheduled(self::QUOTE_EVENT)) {
             wp_schedule_event(time() + MINUTE_IN_SECONDS, 'twicedaily', self::QUOTE_EVENT);
         }
     }
@@ -194,41 +199,61 @@ class HF_IndexContent
         wp_clear_scheduled_hook(self::QUOTE_EVENT);
     }
 
+    public static function changedSource($before, $after): void
+    {
+        if (($before['home_quote_rotation'] ?? 'local') !== ($after['home_quote_rotation'] ?? 'local')) {
+            // The redirected request schedules a fresh run using the new selection.
+            self::unscheduleQuotes();
+        }
+    }
+
+    private static function quoteCacheKey(): string
+    {
+        $mode = (string) mget('home_quote_rotation', 'local');
+        return self::QUOTE_CACHE . (in_array($mode, array('poetry', 'mixed'), true) ? '_' . $mode : '');
+    }
+
     public static function refreshQuotes(): void
     {
         if (!self::fetchOnlineQuotes()) {
             return;
         }
 
+        $mode = (string) mget('home_quote_rotation', 'local');
         $fresh = array();
-        foreach (self::QUOTE_CATEGORIES as $category) {
-            $url = add_query_arg(array('encode' => 'json', 'c' => $category, 'min_length' => 10, 'max_length' => 70), self::QUOTE_URL);
+        $requests = array();
+        if ($mode === 'poetry' || $mode === 'mixed') {
+            $requests[] = array(self::POETRY_URL, 'content', 'author', 'origin');
+        }
+        if ($mode !== 'poetry') {
+            foreach (self::QUOTE_CATEGORIES as $category) {
+                $url = add_query_arg(array('encode' => 'json', 'c' => $category, 'min_length' => 10, 'max_length' => 70), self::QUOTE_URL);
+                $requests[] = array($url, 'hitokoto', 'from_who', 'from');
+            }
+        }
+        foreach ($requests as [$url, $field, $author, $origin]) {
             $response = wp_safe_remote_get($url, array(
                 'timeout' => 2,
                 'redirection' => 0,
                 'limit_response_size' => 4096,
             ));
             if (is_wp_error($response) || (int) wp_remote_retrieve_response_code($response) !== 200) {
+                if ($url === self::POETRY_URL) continue;
                 break;
             }
-
             $data = json_decode(wp_remote_retrieve_body($response), true);
-            if (!is_array($data)) {
-                break;
-            }
-            $text = self::quoteField($data['hitokoto'] ?? '', 96);
-            if ($text === '') {
-                break;
-            }
+            if (!is_array($data)) continue;
+            $text = self::quoteField($data[$field] ?? '', 96);
+            if ($text === '') continue;
             $credit = array_unique(array_filter(array(
-                self::quoteField($data['from_who'] ?? '', 26),
-                self::quoteField($data['from'] ?? '', 38),
+                self::quoteField($data[$author] ?? '', 26),
+                self::quoteField($data[$origin] ?? '', 38),
             )));
             $fresh[] = array('text' => $text, 'credit' => implode(' · ', $credit));
         }
 
         if ($fresh) {
-            set_transient(self::QUOTE_CACHE, self::mergeQuotes($fresh, self::cachedQuotes()), MONTH_IN_SECONDS);
+            set_transient(self::quoteCacheKey(), self::mergeQuotes($fresh, self::cachedQuotes()), MONTH_IN_SECONDS);
         }
     }
 
@@ -239,7 +264,7 @@ class HF_IndexContent
 
     private static function cachedQuotes(): array
     {
-        $quotes = get_transient(self::QUOTE_CACHE);
+        $quotes = get_transient(self::quoteCacheKey());
         return is_array($quotes) ? array_slice($quotes, 0, self::QUOTE_LIMIT) : array();
     }
 
@@ -257,6 +282,15 @@ class HF_IndexContent
 
     public static function quotes(): array
     {
+        if (mget('home_quote_rotation') === 'custom') {
+            $items = array();
+            foreach (preg_split('/\R/u', (string) mget('home_quote_lines', '')) ?: array() as $line) {
+                $parts = explode('|', $line, 2);
+                $items[] = array('text' => $parts[0], 'credit' => $parts[1] ?? '');
+            }
+            $custom = self::mergeQuotes($items, array());
+            if ($custom) return $custom;
+        }
         return self::mergeQuotes(self::fetchOnlineQuotes() ? self::cachedQuotes() : array(), array(
             array('text' => '江流天地外，山色有无中。', 'credit' => '王维《汉江临泛》'),
             array('text' => '潮平两岸阔，风正一帆悬。', 'credit' => '王湾《次北固山下》'),
@@ -268,6 +302,7 @@ class HF_IndexContent
     }
 }
 
+add_action('update_option_hf_options', array('HF_IndexContent', 'changedSource'), 10, 2);
 add_action('init', array('HF_IndexContent', 'scheduleQuotes'));
 add_action('hf_refresh_home_quotes', array('HF_IndexContent', 'refreshQuotes'));
 add_action('switch_theme', array('HF_IndexContent', 'unscheduleQuotes'));

@@ -1,6 +1,6 @@
 # 第三方代码、素材和服务清单
 
-适用于 FluentPress 1.11.0 和 FluentPress Core 1.8.0。主题路径从 `themes/fluentpress/` 起算，插件路径从 `plugins/fluentpress-core/` 起算。版本及来源按随包文件、原注释和上游发行文件核对。未标明版本的资源不推测具体版本。
+适用于 FluentPress 1.12.0 和 FluentPress Core 1.9.0。主题路径从 `themes/fluentpress/` 起算，插件路径从 `plugins/fluentpress-core/` 起算。版本及来源按随包文件、原注释和上游发行文件核对。未标明版本的资源不推测具体版本。
 
 ## 随安装包分发的代码和素材
 
@@ -24,10 +24,10 @@
 
 | 功能 | 服务与触发条件 |
 | --- | --- |
-| 在线一言 | 默认使用本地诗句。启用在线来源后，服务器定时请求一言 Hitokoto |
+| 在线一言 | 默认使用本地诗句。启用在线来源后，服务器定时请求 [Hitokoto](https://developer.hitokoto.cn/) 或 [今日诗词旧版随机接口](https://www.jinrishici.com/doc/)，也可混合使用。自定义句库只在本站读取 |
 | 云歌单与媒体 | 配置相应来源后请求网易云音乐或 QQ 音乐及其媒体域名。只用主题音乐目录时不需要云解析。自填 JSON、内容中的远程封面、歌词和音频会引用对应站点 |
-| 注册验证 | 配置后使用 Cloudflare Turnstile 客户端和服务端验证，邮件由站点邮件通道或配置的 CloudMail 兼容 API 处理 |
-| 头像与镜像 | WordPress 头像设置可能涉及 Gravatar。主题可配置头像镜像、主题资源镜像和图片 CDN，支持又拍云、七牛云、阿里云 OSS、腾讯云等地址规则 |
+| 注册验证 | 配置后使用 [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/) 或 [hCaptcha](https://docs.hcaptcha.com/) 客户端和服务端验证，邮件由站点邮件通道或配置的 CloudMail 兼容 API 处理 |
+| 头像与镜像 | WordPress 头像设置可能涉及 [Gravatar](https://docs.gravatar.com/api/avatars/hash/) 或 [Cravatar](https://cravatar.com/)。主题可配置头像镜像、主题资源镜像和图片 CDN，支持又拍云、七牛云、阿里云 OSS、腾讯云等地址规则 |
 | 分享和站外入口 | QQ 空间与微博分享、备案网站、GitHub 账号和友链等通常由访客点击访问。统计脚本、外部图片、第三方评论模板和文章嵌入由站点管理者自行配置 |
 
 ## 源码中出现过的其他名称
@@ -40,4 +40,12 @@
 
 本次按项目提供方的原创声明和授权，以 [GNU AGPL-3.0-only](LICENSE) 发布项目自有代码。旧版本使用 GPL-2.0-or-later 声明。既有许可和第三方权利保留，涉及 GPL 第 3 版与 AGPL 第 3 版的组合条款可参阅两份许可证的第 13 条。GPL 第 3 版文本见 LICENSES/GPL-3.0.txt。
 
-原始文件中有 Typecho、9.2.1 和“移植自原主题”等历史说明，例如 `functions_mine.php`、`libs/Utils.php`、`libs/Theme.php` 和插件 `Action.php`。其中 `libs/Theme.php` 提及“原破解版”。这些是交付源码中的原注释，不能据此确认具体第三方项目、复制范围或权属。项目提供方已声明原创，本清单未将这些注释直接归为独立第三方库，也未独立验证旧版来源。若另有上游版权声明或授权文件，应一并保留。
+据项目维护者说明，历史代码由以下模型生成。模型名称按维护者提供的原文记录。
+
+- `glm-5.3`
+- `qwen4max`
+- `deepseekv4.1flash1017`
+- `gpt-6.2sol`
+- `gpt-6.3astra`
+
+这是一份维护者提供的开发沿革说明，未对每个文件的生成记录进行独立验证。旧注释中出现过 Typecho、9.2.1 及移植相关描述。此处区分历史注释、生成工具与实际打包的第三方组件，原有版权和许可信息均保留。

@@ -8,8 +8,8 @@ if (!defined('ABSPATH')) exit;
 
 class HF_Theme
 {
-    const version = '1.11.0';
-    public static $versionTag = '20261127001';
+    const version = '1.12.0';
+    public static $versionTag = '20261216001';
 
     const SLUG = 'fluentpress';
     const PLUGIN_SLUG = 'fluentpress-core';

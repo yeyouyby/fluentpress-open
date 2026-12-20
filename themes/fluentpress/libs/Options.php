@@ -180,7 +180,8 @@ class HF_Settings
         if (current_user_can('unfiltered_html')) {
             return $values;
         }
-        foreach (array('customCss', 'customJs', 'analysis', 'bottomHtml', 'LocalResourceSrc', '_hf_asset_mirror_signature') as $key) {
+        foreach (array('customCss', 'customJs', 'analysis', 'bottomHtml', 'assetSource',
+            'LocalResourceSrc', '_hf_asset_mirror_signature', 'secondaryResourceSrc', '_hf_secondary_mirror_signature') as $key) {
             unset($values[$key]);
             if (array_key_exists($key, $current)) {
                 $values[$key] = $current[$key];
@@ -191,11 +192,16 @@ class HF_Settings
 
     public static function approveAssetSource(array $values): array
     {
-        $url = (string) ($values['LocalResourceSrc'] ?? '');
-        if ($url === '') {
-            unset($values['_hf_asset_mirror_signature']);
-        } else {
-            $values['_hf_asset_mirror_signature'] = self::assetSignature($url);
+        foreach (array(
+            'LocalResourceSrc' => '_hf_asset_mirror_signature',
+            'secondaryResourceSrc' => '_hf_secondary_mirror_signature',
+        ) as $field => $signature) {
+            $url = $values[$field] ?? '';
+            if (!is_string($url) || $url === '') {
+                unset($values[$signature]);
+            } else {
+                $values[$signature] = self::assetSignature($url);
+            }
         }
         return $values;
     }
@@ -206,8 +212,10 @@ class HF_Settings
             return '';
         }
         $values = self::stored();
-        $url = $values['LocalResourceSrc'] ?? '';
-        $signature = $values['_hf_asset_mirror_signature'] ?? '';
+        $mode = $values['assetSource'] ?? 'primary';
+        if (!in_array($mode, array('primary', 'secondary'), true)) return '';
+        $url = $values[$mode === 'secondary' ? 'secondaryResourceSrc' : 'LocalResourceSrc'] ?? '';
+        $signature = $values[$mode === 'secondary' ? '_hf_secondary_mirror_signature' : '_hf_asset_mirror_signature'] ?? '';
         return is_string($url) && $url !== '' && is_string($signature)
             && hash_equals(self::assetSignature($url), $signature) ? $url : '';
     }

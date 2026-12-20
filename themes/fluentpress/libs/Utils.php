@@ -49,7 +49,15 @@ class HF_Utils
             $expert = is_array($decoded) ? $decoded : array();
             mset('expert', $expert);
         }
-        mset('cdnAdds', self::imageMirrorLines((string) mget('cdn_add', '')));
+        $images = self::imageMirrorLines((string) mget('cdn_add', ''));
+        $provider = mget('imageMirrorSource', 'auto');
+        if ($provider !== 'auto') {
+            // Do not send images to another provider if the selected one is absent.
+            $images = array_values(array_filter($images, static function ($line) use ($provider) {
+                return explode('|', $line, 2)[1] === $provider;
+            }));
+        }
+        mset('cdnAdds', $images);
     }
 
     public static function initPluginOptions()
@@ -482,12 +490,12 @@ class HF_Utils
         $default = (string) mget('defaultAvator', '');
         // 原核心选项 commentsAvatarRating → WP 头像分级设置
         $rating = (string) get_option('avatar_rating', 'G');
-        $hash = md5(strtolower(trim((string) $email)));
+        $hash = HF_Avatar::emailHash((string) $email);
         $host = rtrim((string) $host, '/');
         if ($host === '') {
             return self::defaultAvatar();
         }
-        $avatar = $host . '/' . $hash . '?s=' . (int) $size . '&r=' . $rating . '&d=' . $default;
+        $avatar = $host . '/' . $hash . '?s=' . (int) $size . '&r=' . $rating . '&d=' . rawurlencode($default);
         return esc_url($avatar);
     }
 

@@ -13,13 +13,25 @@ class HF_Avatar
     const BLOCKED_HOSTS = array(
         'secure.gravatar.com', 'www.gravatar.com', 'gravatar.com',
         '0.gravatar.com', '1.gravatar.com', '2.gravatar.com',
-        'cn.gravatar.com', 'en.gravatar.com', 'cravatar.cn', 'cdn.v2ex.com',
+        'cn.gravatar.com', 'en.gravatar.com', 'cravatar.cn', 'cravatar.com', 'cn.cravatar.com', 'cdn.v2ex.com',
     );
 
     public static function mirror(): string
     {
+        switch (mget('avatarSource', 'auto')) {
+            case 'local': return '';
+            case 'gravatar': return 'https://gravatar.com/avatar';
+            case 'cravatar': return 'https://cravatar.com/avatar';
+        }
         $host = trim((string) mget('CDNURL', ''));
         return HF_Utils::validStaticSource($host) ? rtrim($host, '/') : '';
+    }
+
+    public static function emailHash(string $email): string
+    {
+        // Older custom mirrors may only understand MD5.
+        $modern = in_array(mget('avatarSource', 'auto'), array('gravatar', 'cravatar'), true);
+        return hash($modern ? 'sha256' : 'md5', strtolower(trim($email)));
     }
 
     /** 从 get_avatar 的多种入参形态解析邮箱 */
@@ -51,7 +63,8 @@ class HF_Avatar
     public static function filterData($args, $idOrEmail)
     {
         $email = self::email($idOrEmail);
-        if (($idOrEmail instanceof WP_Comment && HF_CommentContent::isPrivate($idOrEmail))
+        if (mget('avatarSource', 'auto') === 'local'
+            || ($idOrEmail instanceof WP_Comment && HF_CommentContent::isPrivate($idOrEmail))
             || HF_Utils::isNumericQQEmail($email)) {
             $args['url'] = HF_Utils::defaultAvatar();
             $args['found_avatar'] = true;
@@ -67,7 +80,7 @@ class HF_Avatar
         $size = isset($args['size']) ? (int) $args['size'] : 96;
         $rating = (string) get_option('avatar_rating', 'G');
         $default = (string) mget('defaultAvator', '');
-        $hash = md5(strtolower(trim($email)));
+        $hash = self::emailHash($email);
         $url = self::mirror() . '/' . $hash . '?s=' . $size . '&r=' . $rating;
         if ($default !== '') {
             $url .= '&d=' . rawurlencode($default);
@@ -80,6 +93,7 @@ class HF_Avatar
     /** 已是第三方镜像的地址只换主机，保留原有查询参数 */
     public static function rewrite($url)
     {
+        if (mget('avatarSource', 'auto') === 'local') return HF_Utils::defaultAvatar();
         $url = (string) $url;
         if ($url === '') {
             return $url;
@@ -93,7 +107,7 @@ class HF_Avatar
         $path = (string) wp_parse_url($url, PHP_URL_PATH);
         $query = (string) wp_parse_url($url, PHP_URL_QUERY);
         $hash = basename($path);
-        if ($hash === '' || !preg_match('/^[a-f0-9]{32}$/i', $hash)) {
+        if ($hash === '' || !preg_match('/^(?:[a-f0-9]{32}|[a-f0-9]{64})$/iD', $hash)) {
             return $url;
         }
         return $mirror . '/' . $hash . ($query !== '' ? '?' . $query : '');
