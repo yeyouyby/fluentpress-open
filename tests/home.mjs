@@ -58,6 +58,10 @@ try {
       await q('[data-hf-cover-choice="1"]').getAttribute('aria-label'));
     await q('[data-hf-quote-next]').click();
     assert.equal(await q('[data-hf-quote]').nth(1).getAttribute('hidden'), null);
+    const initial = await page.evaluate(() => {
+      window.firstPlayer = window.HFPlayer;
+      return {key: history.state.hfPjax, y: scrollY};
+    });
     await q('.hf-home-intro__browse').click();
     await q('#header.is-scrolled').waitFor();
     const posts = q('.post-list > .single-post');
@@ -68,6 +72,37 @@ try {
       assert.equal(await q('.hf-home-stream').getAttribute('data-hf-layout'), layout);
       assert.equal(await posts.count(), count);
       await fit();
+    }
+    if (width === 390 || width === 1440) {
+      const key = await page.evaluate(() => history.state?.hfPjax);
+      assert.ok(key && key !== initial.key, 'reading shortcut needs its own history entry');
+      // Capture the position after the browser brings the link into view.
+      await page.evaluate(() => document.addEventListener('click', () => {
+        window.articleStart = scrollY;
+      }, {capture: true, once: true}));
+      await posts.first().locator('.index-post-title a').first().click();
+      await q('html:not(.hf-pjax-loading) #content main:not(.hf-home--night)').waitFor();
+      assert.equal(await q('#aside .navi a[aria-current="page"][href="' + site.href + '"]').count(), 0);
+      await page.goBack();
+      await q('html:not(.hf-pjax-loading) .hf-home--night').waitFor();
+      await page.waitForFunction(() => Math.abs(scrollY - window.articleStart) <= 5);
+      assert.equal(await page.evaluate(() => history.state.hfPjax), key);
+      await page.goBack();
+      await page.waitForFunction(y => Math.abs(scrollY - y) <= 5, initial.y);
+      assert.equal(await page.evaluate(() => history.state.hfPjax), initial.key);
+      await page.goForward();
+      await page.waitForFunction(() => Math.abs(scrollY - window.articleStart) <= 5);
+      const category = q('.hf-home-topic').first();
+      const url = await category.getAttribute('href');
+      await category.click();
+      await page.waitForURL(url);
+      await q('html:not(.hf-pjax-loading) #content main:not(.hf-home--night)').waitFor();
+      const selected = q('#aside .navi details[open] a[aria-current="page"]');
+      assert.equal(await selected.first().getAttribute('href'), url);
+      await page.goBack();
+      await q('html:not(.hf-pjax-loading) .hf-home--night').waitFor();
+      assert.equal(await q('.hf-sky-nav').count(), 1);
+      assert.ok(await page.evaluate(() => Number.isFinite(window.articleStart) && window.HFPlayer === window.firstPlayer));
     }
     await page.evaluate(() => {
       document.querySelector('.hf-home-feature__title').textContent = 'Example'.repeat(22);

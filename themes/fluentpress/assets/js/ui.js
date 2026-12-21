@@ -37,7 +37,7 @@
   function closeModal(modal, restoreFocus) {
     modal.classList.remove('in', 'show');
     if (location.hash === '#' + modal.id) {
-      history.replaceState(null, '', location.pathname + location.search);
+      history.replaceState(history.state, '', location.pathname + location.search);
     }
     if (restoreFocus && modalOpener && modalOpener.isConnected) {
       modalOpener.focus();

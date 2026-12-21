@@ -202,6 +202,12 @@
     const content = document.importNode(nextContent, true);
     content.setAttribute('aria-busy', 'true');
     document.querySelector(contentSelector).replaceWith(content);
+    // Carry WordPress's current link and expanded ancestors into the persistent drawer.
+    const menu = document.querySelector('#aside .navi');
+    const nextMenu = doc.querySelector('#aside .navi');
+    if (menu && nextMenu && !nextMenu.querySelector('script')) {
+      menu.replaceWith(document.importNode(nextMenu, true));
+    }
     document.body.className = doc.body.className;
     document.body.classList.remove('skt-loading');
     updateIcons(doc);
@@ -298,6 +304,7 @@
     }
     history.replaceState({ ...history.state, hfPjax: entry }, '');
     history.scrollRestoration = 'manual';
+    savePosition();
     window.addEventListener('scroll', savePosition, { passive: true });
     document.addEventListener('click', event => {
       if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -310,23 +317,45 @@
         || /\/(?:wp-[^/]+|feed|xmlrpc\.php)(?:\/|$)/i.test(url.pathname)
         || /\.[a-z0-9]{2,8}$/i.test(url.pathname) || url.searchParams.has('preview')) return;
       const present = new URL(current);
+      savePosition();
       if (url.pathname === present.pathname && url.search === present.search) {
         cancelPendingNavigation();
         return;
       }
-      savePosition();
       event.preventDefault();
       navigate(url, null);
     });
+    // Native fragment links (including the homepage's reading shortcut) create
+    // their own history entry. Tag it without interfering with focus or scrolling.
+    function trackFragment(url) {
+      current = url.href;
+      entry = String(Date.now()) + '-' + ++nextEntry;
+      history.replaceState({ ...history.state, hfPjax: entry }, '');
+    }
     window.addEventListener('popstate', event => {
       const url = new URL(location.href);
       const present = new URL(current);
       if (url.pathname === present.pathname && url.search === present.search) {
         cancelPendingNavigation();
+        if (!event.state?.hfPjax) {
+          trackFragment(url);
+          return;
+        }
+        current = url.href;
+        entry = event.state.hfPjax;
+        const saved = positions.get(entry);
+        if (saved) window.scrollTo({ top: saved[1], left: saved[0], behavior: 'instant' });
         return;
       }
       if (!event.state?.hfPjax) { location.reload(); return; }
       navigate(url, event.state.hfPjax);
+    });
+    window.addEventListener('hashchange', () => {
+      if (pending || history.state?.hfPjax) return;
+      const present = new URL(current);
+      if (location.pathname === present.pathname && location.search === present.search) {
+        trackFragment(new URL(location.href));
+      }
     });
   }
 

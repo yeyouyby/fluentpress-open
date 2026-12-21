@@ -8,7 +8,7 @@ if (!defined('ABSPATH')) exit;
 
 class HF_Theme
 {
-    const version = '1.13.0';
+    const version = '1.13.1';
     public static $versionTag = '20261216001';
 
     const SLUG = 'fluentpress';
