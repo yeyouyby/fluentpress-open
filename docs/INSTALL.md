@@ -2,7 +2,7 @@
 
 ## 安装原版
 
-1. 在本仓库最新版本的 Releases → Assets 下载 `fluentpress-1.13.1.zip` 和 `fluentpress-core-1.10.0.zip`。下载校验文件后可在同一目录运行 `sha256sum -c SHA256SUMS.txt`。GitHub 自动生成的 Source code 包含整个工程。
+1. 在本仓库最新版本的 Releases → Assets 下载 `fluentpress-1.13.2.zip` 和 `fluentpress-core-1.10.0.zip`。下载校验文件后可在同一目录运行 `sha256sum -c SHA256SUMS.txt`。GitHub 自动生成的 Source code 包含整个工程。
 2. 使用 WordPress 6.3+、PHP 8.0+，启用 ctype、mbstring、JSON、OpenSSL。图片和二维码使用 GD，在线音乐需要 cURL。建议使用仍在维护的版本，写作需要启用 JavaScript 和同源 REST API。
 3. 先备份数据库、主题、插件、上传文件及站点配置。主题目录中自行加入的音乐、头图、封面和歌词也要备份。WordPress 替换主题时可能删除这些文件。
 4. 在“插件 → 安装插件”上传 Core，在“外观 → 主题”上传 FluentPress。两者启用后分别进入“设置 → FluentPress 插件”和“外观 → 主题设置”。服务器缓存、CDN、邮件通道、验证密钥和第三方账号需按本站环境另行配置。

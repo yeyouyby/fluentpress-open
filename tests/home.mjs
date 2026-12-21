@@ -19,6 +19,10 @@ try {
     });
     page.setDefaultTimeout(15000);
     const errors = [];
+    let statsRequests = 0;
+    page.on('request', request => {
+      if (new URL(request.url()).searchParams.get('action') === 'hf_stats') statsRequests++;
+    });
     page.on('pageerror', error => errors.push(error.message));
     await page.route('**/*', route => new URL(route.request().url()).origin === site.origin
       ? route.continue() : route.abort());
@@ -51,6 +55,22 @@ try {
       await q('#global_player_toggle').click();
       await q('.hf-player__collapse').click();
       assert.ok(await page.evaluate(() => HFPlayer.state().mini));
+    }
+    const stats = q('#statistic_pane');
+    const hasStats = await stats.isVisible();
+    assert.equal(statsRequests, 0, 'closed or hidden panels should not fetch statistics');
+    if (hasStats) {
+      if (width === 1024) await stats.focus();
+      else await stats.hover();
+      await q('#post-calendar .hf-cal__grid').waitFor();
+      assert.equal(await q('.statistic-menu .loading-echart').count(), 0);
+      assert.ok(await q('.hf-cal__scroll').evaluate(el => el.scrollWidth <= el.clientWidth),
+        'the latest days must fit without horizontal scrolling');
+      assert.equal(await stats.getAttribute('aria-expanded'), 'false', 'no click needed');
+      assert.equal(statsRequests, 1);
+      await stats.blur();
+      await page.mouse.move(1, 1);
+      await q('.statistic-menu').waitFor({state: 'hidden'});
     }
     await q('[data-hf-cover-next]').click();
     await q('[data-hf-cover-choice="1"][aria-current=true]').waitFor({state: 'attached'});
@@ -110,6 +130,11 @@ try {
       window.HFAppearance.setMode('dark');
     });
     await fit();
+    if (hasStats) {
+      await stats.hover();
+      await q('#post-calendar .hf-cal__grid').waitFor();
+    }
+    assert.equal(statsRequests, hasStats ? 1 : 0, 'reuse statistics across page transitions');
     assert.equal(await page.evaluate(() => window.playAttempts), 0);
     assert.deepEqual(errors, []);
     await page.close();

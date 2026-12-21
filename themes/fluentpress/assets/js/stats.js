@@ -7,7 +7,7 @@
   'use strict';
 
   var CFG = window.HF_STATS || null;
-  var state = { loaded: false, loading: false, data: null };
+  var state = { loaded: false, loading: false };
   var SVG_NS = 'http://www.w3.org/2000/svg';
 
   function el(tag, cls, text) {
@@ -220,7 +220,7 @@
       wrap.appendChild(el('span', null, CFG.i18n.failed + ' '));
       var retry = el('button', 'hf-btn hf-btn--subtle', '重试');
       retry.type = 'button';
-      retry.addEventListener('click', function () { state.loaded = false; load(); });
+      retry.addEventListener('click', load);
       wrap.appendChild(retry);
       box.appendChild(wrap);
     });
@@ -233,25 +233,30 @@
     fetch(url, { credentials: 'same-origin' })
       .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('http ' + r.status)); })
       .then(function (j) {
-        state.loading = false;
         if (!j || !j.success || !j.data) throw new Error('bad payload');
-        state.data = j.data;
-        state.loaded = true;
         renderAll(j.data);
+        state.loaded = true;
+        state.loading = false;
       })
       .catch(function () { state.loading = false; fail(); });
   }
 
-  document.addEventListener('click', function (ev) {
-    var t = ev.target;
-    if (!(t instanceof Element)) return;
-    if (t.closest('#statistic_pane')) load();
-  });
-  // 键盘/焦点打开也触发
-  document.addEventListener('focusin', function (ev) {
-    var t = ev.target;
-    if (t instanceof Element && t.closest('#statistic_pane')) load();
-  });
+  function bindPanel() {
+    var trigger = document.getElementById('statistic_pane');
+    if (!trigger) return;
+    // 与 CSS 的 .dropdown:hover 和 :focus-within 一致。顶栏在 PJAX 跳转时保留。
+    var panel = trigger.closest('.dropdown') || trigger;
+    panel.addEventListener('mouseenter', load);
+    panel.addEventListener('focusin', load);
+    trigger.addEventListener('click', load);
+    // defer 脚本执行前，鼠标可能已经停在统计入口上。
+    if (panel.matches(':hover, :focus-within, .open')) load();
+  }
 
-  window.HF_STATS_RENDER = function () { load(); };
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bindPanel, { once: true });
+  } else {
+    bindPanel();
+  }
+  window.HF_STATS_RENDER = load;
 })();

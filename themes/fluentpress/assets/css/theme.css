@@ -1108,7 +1108,9 @@ li.line {
   height: 16px;
 }
 
-.statistic-nav { order: 2; }
+/* 统计入口到面板之间保持连续的悬停区域。 */
+.statistic-nav { order: 2; height: 100%; }
+.statistic-nav > .dropdown { height: 100%; }
 .navbar-right { order: 3; margin-left: auto; }
 
 .item-name {
@@ -1253,6 +1255,10 @@ textarea.form-control {
    之前，同特异性下会被它的 max-width:360px / left:0 反超，面板会缩成 353px，
    日历 569px 的内容被挤出横向滚动，两张图也只剩 167px 列宽。 */
 .dropdown-menu.statistic-menu {
+  top: 100%;
+  max-height: calc(100vh - var(--hs-header-h) - var(--hf-wpbar-offset, 0px) - 8px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   left: auto;
   right: 0;
   width: min(720px, 88vw);
@@ -5118,7 +5124,8 @@ a.page-numbers:hover {
   }
 
   .dropdown-menu.statistic-menu {
-    width: min(560px, 88vw);
+    /* 十个月的周列和滚动条都要留出空间，避免最近的数据被裁掉。 */
+    width: min(650px, 88vw);
   }
 
   .water-fall-container .index-post-img-small {
