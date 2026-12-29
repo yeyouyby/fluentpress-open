@@ -44,6 +44,7 @@
   function renderCalendar(d) {
     var i18n = CFG.i18n;
     if (!d || !Array.isArray(d.series) || !d.series.length) return emptyBox(i18n.empty);
+    var activityUnit = i18n.activityUnit || i18n.items;
     var counts = {};
     var total = 0;
     d.series.forEach(function (row) {
@@ -84,7 +85,7 @@
         } else {
           var level = n === 0 ? 0 : Math.min(4, Math.ceil((n / max) * 4));
           cell.setAttribute('data-level', String(level));
-          cell.setAttribute('title', key + ' · ' + n + ' ' + i18n.items);
+          cell.setAttribute('title', key + ' · ' + n + ' ' + activityUnit);
           if (cursor.getDate() === 1) startMonth = cursor.getMonth();
         }
         col.appendChild(cell);
@@ -114,7 +115,7 @@
       legend.appendChild(sw);
     }
     legend.appendChild(el('span', 'hf-cal__legend-label', '多'));
-    legend.appendChild(el('span', 'hf-cal__total', total + ' ' + i18n.items));
+    legend.appendChild(el('span', 'hf-cal__total', total + ' ' + activityUnit));
     wrap.appendChild(legend);
     return wrap;
   }

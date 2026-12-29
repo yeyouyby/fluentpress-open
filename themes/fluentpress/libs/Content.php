@@ -1580,8 +1580,10 @@ class HF_Content
 
         if ($type === "post-calendar" || $type === "posts-chart") {
             $months = ($type === "post-calendar") ? max(1, (int) $monthNum) : 6;
-            $start = strtotime('-' . ($months - 1) . ' months', strtotime(date('Y-m-01')));
-            $startStr = date('Y-m-d', $start);
+            // WordPress stores post_date and comment_date in the site's local time.
+            $today = current_datetime()->setTime(0, 0);
+            $start = $today->modify('first day of this month')->modify('-' . ($months - 1) . ' months');
+            $startStr = $start->format('Y-m-d');
 
             $postCounts = self::statCounts('post', $startStr, $type === 'post-calendar');
             $commentCounts = ($type === 'post-calendar') ? self::statCounts('comment', $startStr, true) : array();
@@ -1591,30 +1593,30 @@ class HF_Content
             $xAxis = array();
 
             if ($type === "post-calendar") {
-                $cursor = strtotime(date('Y-m-d', $start));
-                $end = strtotime(date('Y-m-d'));
+                $cursor = $start;
+                $end = $today;
                 while ($cursor <= $end) {
-                    $day = date('Y-m-d', $cursor);
+                    $day = $cursor->format('Y-m-d');
                     $num = (isset($postCounts[$day]) ? $postCounts[$day] : 0) + (isset($commentCounts[$day]) ? $commentCounts[$day] : 0);
                     $max_single = max($max_single, $num);
                     $data[] = array($day, $num);
-                    $cursor = strtotime('+1 day', $cursor);
+                    $cursor = $cursor->modify('+1 day');
                 }
                 $max_single = ($max_single > 3) ? 4 : $max_single;
                 $object['series'] = $data;
-                $object['range'] = array(date('Y-m-d', $start), date('Y-m-d'));
+                $object['range'] = array($startStr, $today->format('Y-m-d'));
                 $object['categories'] = range(0, $max_single);
                 $object['max'] = $max_single;
             } else {
-                $cursor = strtotime(date('Y-m-01', $start));
-                $end = strtotime(date('Y-m-01'));
+                $cursor = $start;
+                $end = $today->modify('first day of this month');
                 while ($cursor <= $end) {
-                    $month = date('Y-m', $cursor);
+                    $month = $cursor->format('Y-m');
                     $num = isset($postCounts[$month]) ? $postCounts[$month] : 0;
                     $max_single = max($max_single, $num);
                     $xAxis[] = $month;
                     $data[] = $num;
-                    $cursor = strtotime('+1 month', $cursor);
+                    $cursor = $cursor->modify('+1 month');
                 }
                 $object['series'] = $data;
                 $object['xAxis'] = $xAxis;
@@ -1773,30 +1775,34 @@ class HF_Content
         }
     }
 
-    /** 按天/月统计文章或评论数（transient 缓存 10 分钟） */
+    /** 统计仅用于公开图表，统一由 HF_Stats 缓存，避免失效后读回旧数据。 */
     private static function statCounts($kind, $startStr, $byDay)
     {
-        $cacheKey = 'hf_stat_' . $kind . '_' . ($byDay ? 'd' : 'm') . '_' . md5($startStr);
-        $cached = get_transient($cacheKey);
-        if (is_array($cached)) {
-            return $cached;
-        }
-
         global $wpdb;
         if ($kind === 'comment') {
             $group = $byDay ? "DATE(comment_date)" : "DATE_FORMAT(comment_date,'%%Y-%%m')";
             $sql = $wpdb->prepare(
-                "SELECT {$group} AS k, COUNT(*) AS n FROM {$wpdb->comments} WHERE comment_approved = '1' AND comment_date >= %s GROUP BY k",
-                $startStr
+                "SELECT {$group} AS k, COUNT(*) AS n FROM {$wpdb->comments} c
+                 JOIN {$wpdb->posts} p ON p.ID = c.comment_post_ID
+                 WHERE c.comment_approved = '1' AND c.comment_date >= %s
+                   AND p.post_status = 'publish' AND p.post_password = ''
+                   AND c.comment_content NOT LIKE %s
+                   AND NOT EXISTS (SELECT 1 FROM {$wpdb->commentmeta} m
+                       WHERE m.comment_id = c.comment_ID AND m.meta_key = '_hfc_private_comment'
+                         AND m.meta_value NOT IN ('', '0'))",
+                $startStr, '%' . $wpdb->esc_like('[secret') . '%'
             );
         } else {
             $group = $byDay ? "DATE(post_date)" : "DATE_FORMAT(post_date,'%%Y-%%m')";
             $sql = $wpdb->prepare(
-                "SELECT {$group} AS k, COUNT(*) AS n FROM {$wpdb->posts} WHERE post_type = 'post' AND post_status = 'publish' AND post_date >= %s GROUP BY k",
+                "SELECT {$group} AS k, COUNT(*) AS n FROM {$wpdb->posts} p
+                 WHERE p.post_type = 'post' AND p.post_status = 'publish'
+                   AND p.post_password = '' AND p.post_date >= %s",
                 $startStr
             );
         }
 
+        $sql .= HF_Content_Access::publicStatsCondition() . ' GROUP BY k';
         $rows = $wpdb->get_results($sql, ARRAY_A);
         $counts = array();
         if (is_array($rows)) {
@@ -1806,7 +1812,6 @@ class HF_Content
                 }
             }
         }
-        set_transient($cacheKey, $counts, 10 * MINUTE_IN_SECONDS);
         return $counts;
     }
 

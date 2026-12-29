@@ -1,7 +1,7 @@
-FluentPress Core 1.10.0
+FluentPress Core 1.10.1
 
 将本 ZIP 上传至 WordPress 后台「插件 → 安装插件 → 上传插件」，启用后打开「设置 → FluentPress 插件」。
-建议搭配 FluentPress 1.12.1。插件包不包含 SMTP 服务、邮件账号、Turnstile 密钥或站点数据。
+建议搭配 FluentPress 1.13.3。插件包不包含 SMTP 服务、邮件账号、Turnstile 密钥或站点数据。
 
 注册与邮件
 没有配置额外验证的新站沿用 WordPress 的公开注册设置。可在「设置 → 常规」决定是否允许注册。

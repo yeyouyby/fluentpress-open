@@ -104,6 +104,24 @@ final class HF_Account
 add_action('wp_enqueue_scripts', array('HF_Account', 'enqueue'));
 add_action('login_enqueue_scripts', array('HF_Account', 'enqueue'));
 
+// The generic profile screen initializes the password twice, including after
+// the strength library loads. Keep the original form and all server-side hooks.
+add_action('login_enqueue_scripts', static function () {
+    if (!in_array($GLOBALS['action'] ?? '', array('rp', 'resetpass'), true)
+        || !wp_script_is('user-profile', 'enqueued')) {
+        return;
+    }
+    wp_dequeue_script('user-profile');
+    wp_enqueue_script('hf-reset-password', HF_THEME_URL . 'assets/js/reset-password.js',
+        array('password-strength-meter', 'wp-util', 'wp-i18n'), HF_Enqueue::ver('assets/js/reset-password.js'), true);
+    wp_localize_script('hf-reset-password', 'hfResetLabels', array(
+        'show' => __('Show password'),
+        'hide' => __('Hide password'),
+        'caps' => __('Caps lock is on.'),
+        'failed' => __('生成失败，请重试或自行输入新密码。', 'fluentpress'),
+    ));
+}, 20);
+
 add_action('login_enqueue_scripts', static function () {
     if (!empty($GLOBALS['interim_login'])) return;
     wp_enqueue_style('hf-night-access', HF_THEME_URL . 'assets/css/night-access.css', array('hf-account'), HF_Enqueue::ver('assets/css/night-access.css'));

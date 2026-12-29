@@ -64,6 +64,7 @@ try {
       else await stats.hover();
       await q('#post-calendar .hf-cal__grid').waitFor();
       assert.equal(await q('.statistic-menu .loading-echart').count(), 0);
+      assert.match(await q('.hf-cal__total').innerText(), /^\d+ 条动态$/);
       assert.ok(await q('.hf-cal__scroll').evaluate(el => el.scrollWidth <= el.clientWidth),
         'the latest days must fit without horizontal scrolling');
       assert.equal(await stats.getAttribute('aria-expanded'), 'false', 'no click needed');

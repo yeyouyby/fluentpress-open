@@ -75,7 +75,7 @@ if (!function_exists('hf_comment_body')) {
 
         $hf_stars_cookie = isset($_COOKIE['extend_say_stars']) ? explode(',', sanitize_text_field(wp_unslash($_COOKIE['extend_say_stars']))) : array();
         $hf_starred      = in_array((string) $comment->comment_ID, $hf_stars_cookie, true);
-        $hf_star_count   = get_comment_meta($comment->comment_ID, 'stars', true);
+        $hf_star_count   = HF_CommentContent::starCount($comment->comment_ID);
         ?>
         <li id="comment-<?php echo (int) $comment->comment_ID; ?>" class="comment-body<?php echo esc_attr($level_class . $alt_class . $comment_class); ?>">
             <div id="div-comment-<?php echo (int) $comment->comment_ID; ?>" class="comment-body">
@@ -234,7 +234,7 @@ $hf_allow_comment = comments_open() && !post_password_required($hf_post);
                         <div class="OwO"></div>
                         <?php if (HF_CommentContent::usesAjaxComments()): ?>
                             <div class="secret_comment" id="secret_comment" data-toggle="tooltip" data-original-title="<?php esc_attr_e('开启该功能，您的评论仅作者和评论双方可见', 'fluentpress'); ?>">
-                                <label class="secret_comment_label control-label"><?php esc_html_e('私密评论', 'fluentpress'); ?></label>
+                                <label class="secret_comment_label control-label" for="secret_comment_checkbox"><?php esc_html_e('私密评论', 'fluentpress'); ?></label>
                                 <div class="secret_comment_check">
                                     <label class="i-switch i-switch-sm">
                                         <input type="checkbox" name="hfc_secret_comment" value="1" id="secret_comment_checkbox">

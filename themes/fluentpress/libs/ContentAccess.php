@@ -66,6 +66,32 @@ final class HF_Content_Access
         return $termsByPost[$post->ID] = $terms;
     }
 
+    /** Shared counts must never depend on the requesting user's category grants.
+     * Match applies() against local post_date in the aggregate query (posts alias p).
+     */
+    public static function publicStatsCondition(): string
+    {
+        global $wpdb;
+        $terms = get_terms(array('taxonomy' => 'category', 'hide_empty' => false));
+        if (is_wp_error($terms)) return ' AND 1=0';
+        $blocked = array();
+        foreach ($terms as $term) {
+            $rule = self::rule($term);
+            if (!$rule) continue;
+            $match = $wpdb->prepare('tr.term_taxonomy_id = %d', $term->term_taxonomy_id);
+            foreach (array('start' => '>=', 'end' => '<=') as $bound => $operator) {
+                $stamp = isset($rule[$bound]) && is_string($rule[$bound]) ? strtotime($rule[$bound]) : false;
+                if ($stamp) {
+                    $match .= $wpdb->prepare(" AND p.post_date {$operator} %s", wp_date('Y-m-d H:i:s', $stamp));
+                }
+            }
+            $blocked[] = '(' . $match . ')';
+        }
+        if (!$blocked) return '';
+        return " AND NOT EXISTS (SELECT 1 FROM {$wpdb->term_relationships} tr
+                    WHERE tr.object_id = p.ID AND (" . implode(' OR ', $blocked) . '))';
+    }
+
     public static function isPublic($post): bool
     {
         $post = get_post($post);

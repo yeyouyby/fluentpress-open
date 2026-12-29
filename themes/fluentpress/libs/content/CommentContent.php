@@ -237,13 +237,10 @@ class HF_CommentContent
      * ------------------------------------------------------------------ */
 
     /** 点赞数：优先配套插件的计数键，回落原主题字段名 */
-    private static function starCount($coid)
+    public static function starCount($coid)
     {
-        $count = (int) get_comment_meta($coid, '_hfc_like_count', true);
-        if ($count === 0) {
-            $count = (int) get_comment_meta($coid, 'stars', true);
-        }
-        return $count;
+        $count = get_comment_meta($coid, '_hfc_like_count', true);
+        return (int) ($count === '' ? get_comment_meta($coid, 'stars', true) : $count);
     }
 
     /** 日期格式：优先沿用 HF_I18n，其次 WordPress 站点设置 */

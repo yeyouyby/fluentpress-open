@@ -402,12 +402,14 @@ class HFC_Comment_Handler
             self::jsonOut(array('code' => 429, 'msg' => '操作太频繁了'), 429);
         }
         $dedup = 'hfc_like_' . md5(self::ip() . '|' . $comment_id);
+        // 首次点赞沿用原主题的 stars，以后以插件计数为准。
+        $count = get_comment_meta($comment_id, '_hfc_like_count', true);
+        $count = (int) ($count === '' ? get_comment_meta($comment_id, 'stars', true) : $count);
         if (get_transient($dedup) !== false) {
-            $count = (int) get_comment_meta($comment_id, '_hfc_like_count', true);
             self::jsonOut(array('code' => 409, 'msg' => '已经点过赞了', 'data' => array('count' => $count)), 409);
         }
         set_transient($dedup, 1, DAY_IN_SECONDS);
-        $count = (int) get_comment_meta($comment_id, '_hfc_like_count', true) + 1;
+        ++$count;
         update_comment_meta($comment_id, '_hfc_like_count', $count);
         self::jsonOut(array('code' => 0, 'msg' => '点赞成功', 'data' => array('count' => $count)));
     }

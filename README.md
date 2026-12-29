@@ -1,17 +1,19 @@
 # FluentPress
 
-原版 WordPress 主题 **FluentPress 1.13.2** 与配套插件 **FluentPress Core 1.10.0**。基于原版 1.10.0 和 Core 1.7.0，保留其界面、配置键、模板和功能模块，增加可配置的本地媒体目录，整合增强版 Markdown 写作台。
+原版 WordPress 主题 **FluentPress 1.13.3** 与配套插件 **FluentPress Core 1.10.1**。基于原版 1.10.0 和 Core 1.7.0，保留其界面、配置键、模板和功能模块，增加可配置的本地媒体目录，整合增强版 Markdown 写作台。
 
 在仓库的 **Releases → 最新版本 → Assets** 下载以下两个安装包。GitHub 自动生成的 Source code 包含整个工程。旧的 1.0.0 为独立简化版，当前主分支和发行包使用原版目录。
 
 | 安装包 | WordPress 后台入口 |
 | --- | --- |
-| `fluentpress-1.13.2.zip` | 外观 → 主题 → 添加新主题 → 上传主题 |
-| `fluentpress-core-1.10.0.zip` | 插件 → 安装插件 → 上传插件 |
+| `fluentpress-1.13.3.zip` | 外观 → 主题 → 添加新主题 → 上传主题 |
+| `fluentpress-core-1.10.1.zip` | 插件 → 安装插件 → 上传插件 |
 
 [安装、升级与回退](docs/INSTALL.md) · [第三方组件与外部服务](THIRD_PARTY.md) · [手机截图](docs/mobile.png)
 
 ## 首页与阅读
+
+1.13.3 修复了重置密码时输入被迟到的建议密码覆盖、私密评论标签点击无效和点赞刷新后计数消失的问题。动态日历按站点时区统计公开文章和公开评论，排除密码保护文章、受限分类中的受保护文章及其评论。月度发布图按公开文章篇数统计。
 
 1.13.2 支持鼠标悬停或键盘聚焦顶部统计入口时直接加载动态日历和其他图表。统计数据首次加载后在无刷新跳转间复用。
 
@@ -21,7 +23,7 @@
 
 - 精选文章和一言在宽屏并排显示，窄屏上下排列。文章指定的封面优先，缺图时从主题目录选图并尽量避开相邻重复。
 - 读者可在图文和紧凑列表之间切换，选择保存在当前浏览器中。首页的音乐入口在顶栏，首次访问默认收起，播放需要手动操作。
-- 本次只需更新主题。已安装 Core 1.10.0 的网站可直接沿用。
+- 本次请同时更新主题和 Core 插件，让旧评论的点赞计数在下一次点赞后正确延续。
 
 ![FluentPress 首页，使用演示文章和主题内置头图](docs/home.png)
 
@@ -110,6 +112,20 @@ python3 scripts/package.py
 ```
 
 运行首页浏览器测试前，请在本地 WordPress 演示站开启主题和多条一言，设置首页为最新文章，使用默认的分类导航，准备至少两篇公开文章和两张轮换头图。执行 `FP_URL=http://localhost:8888/ node tests/home.mjs`，将地址替换为演示站首页。测试仅加载同源资源。
+
+### 本地评论、日历和设密测试
+
+这些测试会写入合成文章、分类、评论或用户。请使用一次性 SQLite WordPress 站点，启用主题和 Core，并在本地配置中设置 `WP_ENVIRONMENT_TYPE=local` 和 `WP_HTTP_BLOCK_EXTERNAL=true`。使用 `pre_wp_mail` 拦截所有邮件，开启匿名 AJAX 评论。测试期间请勿并发修改演示内容。
+
+```sh
+export FP_WP_ROOT=/path/to/local/wordpress
+export FP_URL=http://127.0.0.1:8888/
+php tests/fixtures/calendar.php
+node tests/comments.mjs
+node tests/reset.mjs
+```
+
+`FP_URL` 须与演示站首页一致。若默认 PHP 与本地站点不同，为 Node 测试设置 `FP_PHP`。日历测试覆盖站点时区跨日、审核状态和受保护内容。账号测试使用临时用户，覆盖脚本延迟、建议密码、手工输入和无 JavaScript 提交。
 
 使用本机 Chromium 时可设置环境变量 `CHROMIUM_PATH`。打包工具只读取主题、插件和指定的说明与许可证文件。安装包和校验文件写到 `dist/`。提交改动前请使用演示内容测试，避免在 Issue、截图和示例中附带真实邮箱、令牌、私有链接或数据库。
 

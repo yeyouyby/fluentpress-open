@@ -12,7 +12,7 @@ if (!defined('ABSPATH')) exit;
 class HF_Stats
 {
     const ACTION = 'hf_stats';
-    const CACHE_KEY = 'hf_stats_payload';
+    const CACHE_KEY = 'hf_stats_public_v3';
     const TTL = HOUR_IN_SECONDS;
 
     public static function register(): void
@@ -22,7 +22,15 @@ class HF_Stats
         add_action('wp_enqueue_scripts', array(__CLASS__, 'enqueue'), 20);
         // 内容变动即失效，避免统计长时间滞后
         add_action('save_post', array(__CLASS__, 'invalidate'));
-        add_action('comment_post', array(__CLASS__, 'invalidate'));
+        add_action('clean_comment_cache', array(__CLASS__, 'invalidate'));
+        foreach (array('added_comment_meta', 'updated_comment_meta', 'deleted_comment_meta') as $hook) {
+            add_action($hook, static function ($id, $commentId, $key) {
+                if ($key === '_hfc_private_comment') self::invalidate();
+            }, 10, 3);
+        }
+        add_action('clean_term_cache', array(__CLASS__, 'invalidate'));
+        add_action('set_object_terms', array(__CLASS__, 'invalidate'));
+        add_action('deleted_term_relationships', array(__CLASS__, 'invalidate'));
         add_action('deleted_post', array(__CLASS__, 'invalidate'));
     }
 
@@ -48,6 +56,7 @@ class HF_Stats
                 'posts' => __('文章', 'fluentpress'),
                 'comments' => __('评论', 'fluentpress'),
                 'items' => __('篇', 'fluentpress'),
+                'activityUnit' => __('条动态', 'fluentpress'),
             ),
         ));
     }
@@ -55,7 +64,7 @@ class HF_Stats
     public static function payload(): array
     {
         $cached = get_transient(self::CACHE_KEY);
-        if (is_array($cached)) {
+        if (is_array($cached) && ($cached['calendar']['range'][1] ?? '') === current_time('Y-m-d')) {
             return $cached;
         }
         $data = array(
